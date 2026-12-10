@@ -133,7 +133,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .flashcard-back{margin-top:24px}
 .flashcard-definition,.flashcard-examples{border-top:1px solid #dfe0e5;padding:20px 0 17px}
 .flashcard-back h3{margin:0 0 10px;color:#303546;font-family:Georgia,"Times New Roman",serif;font-size:16px}
-.flashcard-definition h3:not(:first-child){margin-top:22px}
 .flashcard-definition p{margin:0;color:#4f5665;font-size:15px;line-height:1.8}
 .flashcard-definition .definition-text{font-family:Georgia,"Times New Roman",serif;font-size:18px}
 .flashcard-examples ul{list-style:none;padding:0;margin:0;display:grid;gap:13px}
@@ -143,6 +142,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .example-audio:hover:not(:disabled){background:#f0eef9;color:#5147a7}
 .flashcard-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0 0}
 .flashcard-controls button,.review-controls button,.flashcard-summary button{min-height:40px;padding:9px 16px}
+.speech-settings{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:16px;color:#727281;font-size:11px}
+.speech-settings select{min-height:34px;padding:5px 9px;border:1px solid #dcd7e8;border-radius:7px;background:#fff;color:var(--ink);font:inherit}
 .primary-button{background:#655bd5;color:#fff;border-color:#655bd5}
 .primary-button:hover:not(:disabled){background:#5148bd}
 .secondary-button{background:#fff;color:#5f6070}

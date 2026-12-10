@@ -4,35 +4,30 @@
   const cards = [
     {
       word: "a, an",
-      hint: "一個；某個（用在單數可數名詞前）",
       definition: "used before a singular countable noun when you mention it for the first time",
       examples: ["She has a book in her bag.", "He ate an apple after lunch."],
       speech: "a, an"
     },
     {
       word: "abandon",
-      hint: "放棄；離開（不再繼續或照料）",
       definition: "to leave someone or something, or to stop doing or using something",
       examples: ["They had to abandon the car in the snow.", "She decided to abandon the plan."],
       speech: "abandon"
     },
     {
       word: "ability",
-      hint: "能力；才幹",
       definition: "the skill or power to do something",
       examples: ["He has the ability to explain difficult ideas.", "Her musical ability became clear at an early age."],
       speech: "ability"
     },
     {
       word: "able",
-      hint: "有能力的；能夠的",
       definition: "having the skill, knowledge, time, or opportunity to do something",
       examples: ["Will you be able to come tomorrow?", "She is able to speak three languages."],
       speech: "able"
     },
     {
       word: "about",
-      hint: "關於；大約",
       definition: "on the subject of someone or something; approximately",
       examples: ["We talked about our trip.", "The journey takes about an hour."],
       speech: "about"
@@ -67,7 +62,6 @@
   }));
   const reviews = new Map();
   let currentIndex = 0;
-  let revealed = false;
   const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
   function speak(text) {
@@ -77,7 +71,12 @@
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
+    const accent = $("speech-accent").value;
+    utterance.lang = accent;
+    const voices = window.speechSynthesis.getVoices();
+    const matchingVoice = voices.find((voice) => voice.lang.toLowerCase() === accent.toLowerCase()) ||
+      voices.find((voice) => voice.lang.toLowerCase().startsWith(`${accent.slice(0, 2).toLowerCase()}-`));
+    if (matchingVoice) utterance.voice = matchingVoice;
     window.speechSynthesis.speak(utterance);
   }
 
@@ -87,7 +86,6 @@
   }
 
   function setAnswerVisible(visible) {
-    revealed = visible;
     $("card-back").hidden = !visible;
     $("reveal-answer").hidden = visible;
     $("review-controls").hidden = !visible;
@@ -101,7 +99,6 @@
     $("card-pos").textContent = group.pos;
     $("card-level").textContent = group.level || "Oxford 3000";
     $("card-counter").textContent = `${currentIndex + 1} / ${entries.length}`;
-    $("card-hint").textContent = card.hint;
     $("card-definition").textContent = card.definition;
     $("oxford-link").href = card.oxfordLink;
 
@@ -164,6 +161,7 @@
   });
   $("replay-audio").disabled = !speechAvailable;
   $("play-word").disabled = !speechAvailable;
+  $("speech-accent").disabled = !speechAvailable;
   if (!speechAvailable) $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可使用卡片閱讀與翻面功能。";
   render();
 })();
