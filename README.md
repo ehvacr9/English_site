@@ -30,7 +30,15 @@
 
 單字、詞性、收錄詞表和合成發音顯示於正面。翻面可看一個英文釋義、可用例句與五家辭典連結，並標示「再複習」或「記得」。發音使用瀏覽器的語音合成，依裝置支援美式或英式口音。
 
-[card-answers.js](./card-answers.js) 供離線翻卡。自編內容來自 [card-notes.json](./scripts/card-notes.json)，其他釋義與例句取自 [WordNet 3.0](./wordnet-license.txt)。程式按查詢詞與詞性選取第一個可用義項，只保留包含該拼法的例句。這些釋義未逐條人工校對，其他詞義可透過辭典查閱。授權聲明保留在資料檔與 [wordnet-license.txt](./wordnet-license.txt)。
+[card-answers.js](./card-answers.js) 供離線翻卡。英文釋義來自 [card-notes.json](./scripts/card-notes.json) 或 [WordNet 3.0](./wordnet-license.txt)。程式按查詢詞與詞性選取第一個可用義項，這些釋義未逐條人工校對。WordNet 授權聲明保留在資料檔與 [wordnet-license.txt](./wordnet-license.txt)。
+
+### 辭典例句
+
+每家辭典選一句原文，點選辭典名稱可前往該詞條，按播放鍵可朗讀。缺少原句時保留查詢連結。自編筆記與 WordNet 只用於釋義。
+
+- [dictionary-examples.json](./scripts/dictionary-examples.json) 依單字卡的完整詞條名稱及官方詞條網址保存核對過的原句。新增例句時，請使用該卡對應的查詢網址，確認詞義及詞性，然後重建單字卡資料。重建後即可離線顯示。
+- 若缺少 Longman 原句，翻面時會嘗試直接讀取相應的 Longman 詞條。只採用詞頭、詞性相符且包含該單字的完整句子。多個查詢詞或需要區分義項的卡片會略過線上查詢。成功讀取的例句僅暫存於本頁，換卡時取消尚未完成的請求。
+- Oxford、Cambridge、Collins 與 Merriam-Webster 只顯示本機已核對的原句。連線失敗、瀏覽器限制跨來源讀取或沒有合適原句時，仍可使用原有的查詢連結。
 
 需要重建單字卡資料時，下載 [NLTK 的 WordNet 3.0 壓縮檔](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip)，直接執行下列指令，無須解壓。
 
@@ -40,7 +48,7 @@ py scripts\import_card_answers.py "C:\path\wordnet.zip"
 
 ## 本機預覽
 
-直接開啟 [index.html](./index.html) 或 [flashcards.html](./flashcards.html)，或以 VS Code 靜態網站工具預覽。Oxford 詞庫、Oxford 詞性連結、Longman 詞庫及兩份詞表共用的拼法清單分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入，不使用 `fetch`，因此支援直接開啟本機檔案。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
+直接開啟 [index.html](./index.html) 或 [flashcards.html](./flashcards.html)，或以 VS Code 靜態網站工具預覽。Oxford 詞庫、Oxford 詞性連結、Longman 詞庫及兩份詞表共用的拼法清單分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入。只有翻卡時的 Longman 線上例句使用 `fetch`。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
 
 Google Fonts 是可選字型，無網路時自動使用系統字型。
 

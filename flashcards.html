@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#7772e8">
-  <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，聽發音並翻面查看英文釋義。">
+  <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，聽發音並翻面查看英文釋義、辭典例句與查詢連結。">
   <title>單字卡｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=combined-1">
+  <link rel="stylesheet" href="./styles.css?v=dictionary-examples-1">
   <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
   <script src="./longman-words.js?v=libraries-1" defer></script>
   <script src="./wordlist-membership.js?v=libraries-1" defer></script>
   <script src="./vocabulary.js?v=combined-1" defer></script>
-  <script src="./card-answers.js?v=combined-1" defer></script>
-  <script src="./flashcards.js?v=combined-1" defer></script>
+  <script src="./card-answers.js?v=dictionary-examples-1" defer></script>
+  <script src="./flashcards.js?v=dictionary-examples-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -53,11 +53,13 @@
               <h3 id="definition-heading" tabindex="-1">Definition <span id="definition-pos"></span></h3>
               <p class="definition-text" id="card-definition" lang="en"></p>
             </section>
-            <section class="flashcard-examples" id="examples-section" aria-labelledby="examples-heading">
-              <h3 id="examples-heading">Examples</h3>
-              <ul id="card-examples"></ul>
+            <section class="flashcard-examples" aria-labelledby="examples-heading">
+              <h3 id="examples-heading">辭典例句與查詢</h3>
+              <div class="card-links" id="card-links">
+                <div id="card-quotes"></div>
+                <div id="card-lookups"></div>
+              </div>
             </section>
-            <div class="card-links" id="card-links" aria-label="查閱辭典"></div>
           </div>
         </article>
         <div class="flashcard-controls">
@@ -87,7 +89,9 @@
         <button type="button" id="restart-session">重新洗牌</button>
       </section>
       <aside class="library-note"><h2>練習說明</h2>
-        <p>每張卡提供一個英文釋義，有對應例句時一併顯示。釋義與例句取自本站自編內容或 <a href="./wordnet-license.txt" target="_blank" rel="noopener noreferrer">WordNet 3.0（授權說明）</a>，更多用法可查閱辭典。</p>
+        <p>例句取自各家辭典，每家選一句。點選辭典名稱可查閱原文，沒有合適例句時只顯示查詢連結。</p>
+        <p>若尚未收錄 Longman 例句，翻面時會嘗試向 Longman 查詢該單字。離線時仍可閱讀已收錄的例句與釋義。</p>
+        <p>英文釋義由本站自編或取自 <a href="./wordnet-license.txt" target="_blank" rel="noopener noreferrer">WordNet 3.0（授權說明）</a>。</p>
         <p>評估只記錄於本頁。重新洗牌會清除本次紀錄，並從全部詞條重新抽卡。</p>
       </aside>
       <footer class="footer"><span><strong>Daily English</strong> · 單字卡</span><a href="./index.html">回到常用詞彙庫</a></footer>

@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const answers = window.CARD_ANSWERS;
   const pool = window.vocabulary?.lists.all;
-  if (!pool || !pool.every(({ word }) => answers?.[word]?.definition && Array.isArray(answers[word].examples))) {
+  if (!pool || !pool.every(({ word }) => answers?.[word]?.definition)) {
     $("flashcard-error").textContent = "無法載入單字卡資料，請重新整理頁面或檢查網路。";
     $("flashcard-error").hidden = false;
     $("card-status").textContent = "單字卡載入失敗";
@@ -12,7 +12,7 @@
     return;
   }
 
-  const { dictionaryLinks, membership } = window.vocabulary;
+  const { dictionaryLinks, membership, normalize } = window.vocabulary;
   const entries = [...pool];
   function shuffle() {
     for (let i = entries.length - 1; i > 0; i--) {
@@ -22,6 +22,8 @@
   }
 
   const reviews = new Map();
+  const exampleCache = new Map();
+  let pendingExample;
   let currentIndex = 0;
   const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
@@ -54,8 +56,84 @@
     $("card-status").textContent = visible ? "答案面" : "單字面";
   }
 
+  function showExample(anchor, sentence) {
+    const row = document.createElement("div");
+    row.className = "dictionary-example";
+    const quote = document.createElement("blockquote");
+    quote.cite = anchor.href;
+    const text = document.createElement("span");
+    text.lang = "en";
+    text.textContent = sentence;
+    const audio = document.createElement("button");
+    audio.type = "button";
+    audio.className = "example-audio";
+    audio.textContent = "▶";
+    audio.setAttribute("aria-label", "播放例句：" + sentence);
+    audio.disabled = !speechAvailable;
+    audio.addEventListener("click", () => speak(sentence));
+    quote.append(text, audio);
+    row.append(anchor, quote);
+    $("card-quotes").append(row);
+  }
+
+  function longmanExample(html, entry) {
+    // Keep remote markup inert. Only a matching example's plain text leaves this template.
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const word = normalize(entry.word);
+    const aliases = { n: "noun", v: "verb", adj: "adjective", adv: "adverb", prep: "preposition",
+      conj: "conjunction", det: "determiner", pron: "pronoun", "modal v": "modal verb",
+      exclam: "interjection" };
+    const parts = entry.groups.flatMap(({ pos }) => pos.split(/[,/]/)).map((part) => {
+      const key = part.trim().replace(/\.$/, "");
+      return aliases[key] || key;
+    });
+    const pattern = new RegExp("\\b" + word.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
+    for (const section of template.content.querySelectorAll(".ldoceEntry")) {
+      if (normalize(section.querySelector(".HWD")?.textContent || "") !== word ||
+          !parts.includes(normalize(section.querySelector(".POS")?.textContent || ""))) continue;
+      for (const item of section.querySelectorAll(".EXAMPLE")) {
+        const sentence = item.textContent.trim().replace(/\s+/g, " ");
+        if (sentence.length <= 155 && /^[A-Z].*[.?!]$/.test(sentence) &&
+            !sentence.includes("(=") && pattern.test(normalize(sentence))) return sentence;
+      }
+    }
+  }
+
+  async function loadLongman(entry, anchor) {
+    const url = anchor.href;
+    if (entry.word !== anchor.dataset.longmanTerm || !url.startsWith("https://www.ldoceonline.com/dictionary/") ||
+        !window.fetch || !window.AbortController) return;
+    if (exampleCache.has(url)) {
+      showExample(anchor, exampleCache.get(url));
+      return;
+    }
+    const controller = new AbortController();
+    pendingExample = controller;
+    const timer = setTimeout(() => controller.abort(), 6500);
+    try {
+      const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer",
+        redirect: "error", signal: controller.signal });
+      if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return;
+      const html = await response.text();
+      if (controller.signal.aborted || !anchor.isConnected) return;
+      const sentence = longmanExample(html, entry);
+      if (sentence) {
+        exampleCache.set(url, sentence);
+        showExample(anchor, sentence);
+      }
+    } catch {
+      // The lookup link remains usable when offline, blocked, or navigating away.
+    } finally {
+      clearTimeout(timer);
+      if (pendingExample === controller) pendingExample = undefined;
+    }
+  }
+
   function renderLinks(entry) {
     const links = document.createDocumentFragment();
+    const examples = answers[entry.word].dictionaryExamples;
+    $("card-quotes").replaceChildren();
     for (const link of dictionaryLinks(entry).flat()) {
       const anchor = document.createElement("a");
       anchor.href = link.url;
@@ -64,11 +142,14 @@
       anchor.textContent = link.name + (link.detail ? " · " + link.detail : "") + " ↗";
       anchor.setAttribute("aria-label", anchor.textContent + "（另開分頁）");
       links.append(anchor);
+      if (examples?.[link.url]) showExample(anchor, examples[link.url]);
+      else if (link.name === "Longman" && entry.terms.length === 1) anchor.dataset.longmanTerm = link.term;
     }
-    $("card-links").replaceChildren(links);
+    $("card-lookups").replaceChildren(links);
   }
 
   function render() {
+    pendingExample?.abort();
     if (speechAvailable) window.speechSynthesis.cancel();
     const entry = entries[currentIndex];
     const card = answers[entry.word];
@@ -80,26 +161,7 @@
     $("card-counter").textContent = `${currentIndex + 1} / ${entries.length.toLocaleString("zh-TW")}`;
     $("card-definition").textContent = card.definition;
     $("definition-pos").textContent = card.pos || "";
-    $("examples-section").hidden = !card.examples.length;
     renderLinks(entry);
-
-    const examples = document.createDocumentFragment();
-    for (const example of card.examples) {
-      const item = document.createElement("li");
-      const text = document.createElement("span");
-      text.lang = "en";
-      text.textContent = example;
-      const audio = document.createElement("button");
-      audio.type = "button";
-      audio.className = "example-audio";
-      audio.textContent = "▶";
-      audio.setAttribute("aria-label", `播放例句：${example}`);
-      audio.disabled = !speechAvailable;
-      audio.addEventListener("click", () => speak(example));
-      item.append(text, audio);
-      examples.append(item);
-    }
-    $("card-examples").replaceChildren(examples);
     $("previous-card").disabled = currentIndex === 0;
     $("next-card").disabled = currentIndex === entries.length - 1;
     $("progress-bar").style.width = `${((currentIndex + 1) / entries.length) * 100}%`;
@@ -120,6 +182,8 @@
   $("replay-audio").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
   $("reveal-answer").addEventListener("click", () => {
     setAnswerVisible(true);
+    const longman = $("card-links").querySelector("[data-longman-term]");
+    if (longman) loadLongman(entries[currentIndex], longman);
     $("definition-heading").focus({ preventScroll: true });
     $("card-back").scrollIntoView({ block: "nearest" });
   });

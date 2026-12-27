@@ -47,33 +47,34 @@ def wordnet_answer(entry, index):
             if not gloss:
                 continue
             definition = re.split(r';\s*"', gloss, maxsplit=1)[0].strip().replace("_", " ")
-            # Synsets also include examples of synonyms. Keep only this spelling.
-            pattern = r"\b" + re.escape(term) + r"\b"
-            examples = [s for s in re.findall(r';\s*"([^"]+)"', gloss)
-                        if re.search(pattern, s, re.I) and len(s) < 140]
-            return {"definition": definition, "pos": part, "examples": examples[:2]}
+            return {"definition": definition, "pos": part}
     raise ValueError(f"Missing local note for {entry['word']}")
 
 
 def build(archive):
     words = combined_words()
     notes = json.loads((ROOT / "scripts/card-notes.json").read_text(encoding="utf-8"))
+    examples = json.loads((ROOT / "scripts/dictionary-examples.json").read_text(encoding="utf-8"))
     index = read_glosses(archive, {e["terms"][0].lower() for e in words})
     answers = {}
     for entry in words:
         word = entry["word"]
-        answers[word] = notes.get(word) or wordnet_answer(entry, index)
-    if len(answers) != 3578 or notes.keys() - answers.keys():
+        answer = {"definition": notes[word]["definition"]} if word in notes else wordnet_answer(entry, index)
+        # An example belongs to a specific entry and a specific dictionary URL.
+        if word in examples:
+            answer["dictionaryExamples"] = examples[word]
+        answers[word] = answer
+    if len(answers) != 3578 or (notes.keys() | examples.keys()) - answers.keys():
         raise ValueError("Check vocabulary and card note coverage")
     license_text = archive.read("wordnet/LICENSE").decode().strip()
     if not license_text.startswith("WordNet Release 3.0"):
         raise ValueError("Expected WordNet 3.0")
     notice = "\n".join(line.rstrip() for line in license_text.splitlines()) + "\n"
     (ROOT / "wordnet-license.txt").write_text(notice, encoding="utf-8")
-    header = "/* English glosses and examples adapted from WordNet 3.0 and local notes.\n" + notice + "*/\n"
+    header = "/* English glosses adapted from WordNet 3.0 and local notes. Examples credited by URL.\n" + notice + "*/\n"
     output = "window.CARD_ANSWERS = " + json.dumps(answers, ensure_ascii=False, separators=(",", ":")) + ";\n"
     (ROOT / "card-answers.js").write_text(header + output, encoding="utf-8")
-    print(f"{len(answers)} cards, {len(notes)} local notes, {sum(bool(a['examples']) for a in answers.values())} with examples")
+    print(f"{len(answers)} cards, {sum(map(len, examples.values()))} dictionary examples for {len(examples)} cards")
 
 
 if __name__ == "__main__":

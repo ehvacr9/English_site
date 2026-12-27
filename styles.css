@@ -114,7 +114,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .flashcard-topline{flex-wrap:wrap;gap:5px}
 #card-sources{color:#564893;font-size:.875rem}
 #definition-pos{font:500 .95rem system-ui,sans-serif;color:var(--muted)}
-.card-links{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+#card-quotes{display:grid;gap:10px}
+#card-lookups{display:flex;gap:8px;flex-wrap:wrap}
+#card-quotes:not(:empty)+#card-lookups:not(:empty){margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .card-links a{display:inline-flex;align-items:center;background:#f2effc;color:#51409a;padding:8px 12px;font-size:.9375rem;border-radius:8px;min-height:44px}
 .card-links a:hover{background:#e7e0ff}
 .library-note a{text-decoration:underline;text-underline-offset:3px}
@@ -123,10 +125,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .flashcard-back h3{margin:0 0 10px;color:#303546;font-family:Georgia,"Times New Roman",serif;font-size:1.3125rem}
 .flashcard-definition p{margin:0;color:#4f5665;font-size:1.1875rem;line-height:1.8}
 .flashcard-definition .definition-text{font-family:Georgia,"Times New Roman",serif;font-size:1.3125rem}
-.flashcard-examples ul{list-style:none;padding:0;margin:0;display:grid;gap:13px}
-.flashcard-examples li{display:flex;align-items:flex-start;gap:10px;color:#4f5665;font-family:Georgia,"Times New Roman",serif;font-size:1.1875rem;line-height:1.7}
-.flashcard-examples li::before{content:"•";color:#5790ea;font-family:system-ui,sans-serif}
-.example-audio{flex-shrink:0;margin:-4px 0 0 auto;background:transparent;border:0;color:#747b89;padding:5px 8px}
+.flashcard-examples h3{font-family:inherit;font-size:1.125rem;margin-bottom:16px}
+.dictionary-example{min-width:0;display:grid;grid-template-columns:11rem minmax(0,1fr);align-items:start;gap:16px}
+.dictionary-example+.dictionary-example{border-top:1px solid var(--line);padding-top:10px}
+.dictionary-example a{justify-content:center;text-align:center}
+.dictionary-example blockquote{display:flex;align-items:flex-start;gap:8px;margin:0;color:#303546;font-family:Georgia,"Times New Roman",serif;font-size:1.1875rem;line-height:1.6;overflow-wrap:anywhere}
+.dictionary-example blockquote span{padding-block:6px}
+.example-audio{flex:0 0 44px;min-height:44px;margin-left:auto;background:transparent;border:0;color:#51409a;padding:5px}
 .example-audio:hover:not(:disabled){background:#f0eef9;color:#5147a7}
 .flashcard-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0 0}
 .flashcard-controls button,.review-controls button,.flashcard-summary button{min-height:46px;padding:9px 16px}
@@ -170,6 +175,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .flashcard-controls button{justify-content:center;padding-inline:5px}
   .flashcard-controls:has(#reveal-answer[hidden]) #next-card{grid-column:1/-1}
   .card-links a{flex:auto;justify-content:center}
+  .dictionary-example{grid-template-columns:minmax(0,1fr);gap:3px}
+  .dictionary-example a{justify-self:start}
   .flashcard-word{font-size:clamp(1.875rem,8vw,3rem)}
   .flashcard-pos{font-size:.875rem}
   .flashcard-topline{gap:0 10px}
