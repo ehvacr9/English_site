@@ -78,8 +78,16 @@
       for (const dictionary of dictionaries) {
         const cell = document.createElement("td");
         if (dictionary.name === "Oxford") {
-          for (const link of entry.oxfordLinks || oxfordLinks[entry.word]) {
+          const links = entry.oxfordLinks || oxfordLinks[entry.word];
+          for (const link of links) {
             const anchor = externalLink("Oxford ↗", link.url, `${entry.word}：Oxford ${link.term} ${link.pos}`);
+            if (links.length > 1 || entry.oxfordSearch) {
+              const detail = document.createElement("span");
+              detail.className = "oxford-detail";
+              detail.lang = "en";
+              detail.textContent = entry.terms.length > 1 ? link.term : link.pos;
+              anchor.append(detail);
+            }
             markWordlistLink(anchor, "oxford", entry);
             cell.append(anchor);
           }
@@ -92,7 +100,7 @@
         } else {
           for (const term of entry.terms) {
             const url = dictionary.name === "Cambridge" && entry.cambridge ? entry.cambridge.url : dictionary.url(term);
-            const anchor = externalLink(`${dictionary.name}${entry.terms.length > 1 ? ` · ${term}` : ""} ↗`, url, `${entry.word}：${dictionary.name} 查詢 ${term}`);
+            const anchor = externalLink(`${dictionary.name}${entry.terms.length > 1 ? ` ·\u00a0${term}` : ""}\u00a0↗`, url, `${entry.word}：${dictionary.name} 查詢 ${term}`);
             if (dictionary.name === "Longman") markWordlistLink(anchor, "longman", entry);
             cell.append(anchor);
           }

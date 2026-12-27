@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#7772e8">
   <meta name="description" content="Oxford 與 Longman 常用詞彙庫：搜尋 3578 筆詞條、詞性與等級，連結五家英文辭典，Longman 新增詞彙自動跳過已收錄的單字。">
   <title>常用詞彙庫｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=readable-1">
+  <link rel="stylesheet" href="./styles.css?v=mobile-vocab-1">
   <script src="./oxford-words.js" defer></script>
   <script src="./oxford-links.js" defer></script>
   <script src="./longman-words.js?v=cambridge-cefr" defer></script>
   <script src="./wordlist-membership.js?v=source-3000" defer></script>
-  <script src="./library.js?v=wordlist-symbols" defer></script>
+  <script src="./library.js?v=mobile-vocab-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -39,10 +39,10 @@
           <label for="level-filter">CEFR 等級<select id="level-filter" disabled><option value="">全部等級</option><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option><option value="ungraded">未提供</option></select></label>
           <button type="reset" id="clear-filters" disabled>清除篩選</button>
         </form>
-        <p class="table-hint" id="table-hint">Oxford 欄的紫色 ●、Longman 欄的綠色 ◆ 表示單字出現在對應的上傳 3000 詞表；標記只代表詞表收錄，不代表外部辭典特定詞義。辭典連結另開分頁；窄螢幕可在表格內左右捲動。</p>
+        <p class="table-hint" id="table-hint">紫色 ● 表示收錄於 Oxford 3000，綠色 ◆ 表示收錄於 Longman 3000。標記只代表詞表收錄，不代表特定詞義。辭典連結會另開分頁。</p>
         <p class="library-error" id="library-error" role="alert" hidden></p>
         <noscript><p class="library-error">請啟用 JavaScript 以使用完整詞庫、搜尋與分頁，或直接開啟 <a href="./The_Oxford_3000.pdf">Oxford 3000 PDF 詞表</a>。</p></noscript>
-        <div class="table-scroll" role="region" aria-label="常用詞彙表格，可左右捲動" aria-describedby="table-hint" tabindex="0">
+        <div class="table-scroll" role="region" aria-label="常用詞彙與辭典連結" aria-describedby="table-hint" tabindex="0">
           <table>
             <caption class="sr-only">Oxford 與 Longman 詞條、詞性及五家英文辭典連結（另開分頁）</caption>
             <thead><tr><th scope="col">單字</th><th scope="col">詞性</th><th scope="col">Oxford</th><th scope="col">Cambridge</th><th scope="col">Longman</th><th scope="col">Collins</th><th scope="col">Merriam-Webster</th></tr></thead>
