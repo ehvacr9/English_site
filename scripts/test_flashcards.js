@@ -406,7 +406,17 @@ test("Capitalized terms use their own definitions and retain lookup links on fai
   await respond("webster", "", 429, { "Retry-After": "60" });
   assert.deepEqual(await page.locator(".dictionary-definition").allTextContents(), ["a month after April", "May is a month."]);
   assert.deepEqual(await quotes(), ["It is May."]);
+  await respond("cambridge", { word: "may", definition: [
+    { pos: "modal verb", text: "permission", example: [{ text: "May we leave?" }] },
+    { pos: "noun", text: "flowers seen in the month of May", example: [{ text: "May flowers bloom." }] },
+    { pos: "noun", text: "the fifth month", example: [{ text: "It may rain." }, { text: "We leave in May." }] }
+  ] });
+  assert.equal(await page.locator(".dictionary-definition").first().innerText(), "the fifth month");
+  assert.deepEqual(await quotes(), ["We leave in May.", "It is May."]);
   await next();
+  await respond("cambridge", { word: "may", definition: [
+    { pos: "noun", text: "the fifth month", example: [{ text: "March is earlier than May." }] }
+  ] });
   assert.equal(await page.evaluate(() => calls.filter(url => url.includes("www.merriam-webster.com")).length), 1);
   assert.equal(await page.locator('#card-lookups a[href*="www.merriam-webster.com"]').getAttribute("href"), webster + "March");
   assert.equal(await page.locator(".dictionary-definition").count(), 0);

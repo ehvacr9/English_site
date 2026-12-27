@@ -358,6 +358,11 @@
       type: "application/json",
       parse(data, entry, { term }) {
         if (senseCriteria(entry, term).matchesWord(data?.word)) return matchSense(entry, term, data?.definition);
+        // Cambridge groups May with "may", including the modal verb and a flower.
+        if (term === "May" && data?.word === "may" && Array.isArray(data.definition)) {
+          const month = data.definition.filter((sense) => sense?.pos === "noun" && /\bfifth month\b/i.test(sense.text));
+          return matchSense(entry, term, month);
+        }
       }
     },
     Longman: {
