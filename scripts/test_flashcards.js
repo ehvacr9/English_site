@@ -7,6 +7,7 @@ const { join } = require("node:path");
 const { chromium } = require("playwright");
 const oxford = "https://www.oxfordlearnersdictionaries.com/definition/english/";
 const proxy = "https://proxy.cors.dev/";
+const webster = "https://www.merriam-webster.com/dictionary/";
 const collins = proxy + "https://dict.youdao.com/jsonapi?";
 
 function collinsGroup(headword, ...senses) {
@@ -23,6 +24,20 @@ const collinsBank = { collins: { collins_entries: [
     ["N-COUNT", "A <b>bank</b> holds money.", "...a bank.", "My bank is open."]),
   collinsGroup("bank", ["N-COUNT", "the edge of a river", "I walked along the bank."])
 ] } };
+
+function websterEntry(id, word, pos, text, example = "", extra = "") {
+  return `<div class="entry-word-section-container" id="dictionary-entry-${id}">
+    <div class="entry-header"><h1 class="hword">${word}</h1><h2 class="parts-of-speech">${pos}</h2></div>
+    <div class="vg"><div class="sense"><span class="dt"><span class="dtText"><strong>: </strong>${text}</span>
+      <div class="sub-content-thread"><span class="ex-sent">${example}</span></div>${extra}
+    </span></div></div>
+  </div>`;
+}
+
+const websterBank = `<link rel="canonical" href="${webster}bank">` +
+  websterEntry(1, "bank", "noun (1)", "land along a river", "We stood on the <em>bank</em>.") +
+  websterEntry(2, "bank", "verb (1)", "to deposit money", "We bank here.") +
+  websterEntry(3, "bank", "noun (2)", "a company that lends money", "My bank opens at nine.");
 
 function oxfordResponse(slug, headword, pos, senses) {
   return `
@@ -78,7 +93,8 @@ async function openDeck(t, words) {
     window.fetch = (url, options) => new Promise((resolve) => {
       const host = new URL(url.replace("https://proxy.cors.dev/", "")).hostname;
       const name = { "www.ldoceonline.com": "longman", "www.oxfordlearnersdictionaries.com": "oxford",
-        "dictionary-api.eliaschen.dev": "cambridge", "dict.youdao.com": "collins" }[host];
+        "dictionary-api.eliaschen.dev": "cambridge", "dict.youdao.com": "collins",
+        "www.merriam-webster.com": "webster" }[host];
       window.latest[name] = { url, signal: options.signal, credentials: options.credentials, resolve };
       window.calls.push(url);
     });
@@ -103,7 +119,7 @@ async function openDeck(t, words) {
 test("flashcards match dictionary examples, preserve links and cancel stale lookups", async (t) => {
   const { page, click, next, previous, respond, quotes, oxfordLookup, errors } =
     await openDeck(t, ["bank (money)", "bank (river)", "study", "ice cream", "ability"]);
-  const lookup = page.locator('#card-lookups a[href^="https://dictionary.cambridge.org/"]');
+  const lookup = page.locator('#card-links a[href^="https://dictionary.cambridge.org/"]');
   assert.equal(await lookup.count(), 1);
   assert.equal(await oxfordLookup.count(), 1);
   assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "bank_1");
@@ -122,7 +138,12 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
     "https://dictionary.cambridge.org/dictionary/english/bank");
   await respond("collins", collinsBank);
   await respond("oxford", oxfordBank);
-  const moneyQuotes = ["I called the bank.", "The bank is closed.", "Our bank opens early.", "My bank is open."];
+  assert.equal(await page.evaluate(() => latest.webster.url), proxy + webster + "bank");
+  await respond("webster", websterBank);
+  const moneyQuotes = ["I called the bank.", "The bank is closed.", "Our bank opens early.", "My bank is open.", "My bank opens at nine."];
+  const definitions = () => page.locator(".dictionary-definition").allTextContents();
+  const moneyDefinitions = ["a financial institution", "a financial institution", "money", "A bank holds money.", "a company that lends money"];
+  assert.deepEqual(await definitions(), moneyDefinitions);
   assert.deepEqual(await quotes(), moneyQuotes);
   const collinsQuote = page.locator('.dictionary-example:has(a[href*="www.collinsdictionary.com"]) blockquote');
   assert.equal(await collinsQuote.getAttribute("cite"), "https://dict.youdao.com/w/eng/bank/#collinsResult");
@@ -135,6 +156,8 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   assert.deepEqual(await page.evaluate(() => window.spoken), ["The bank is closed.", "en-GB"]);
   await click('.dictionary-example:has(a[href*="www.collinsdictionary.com"]) button');
   assert.deepEqual(await page.evaluate(() => window.spoken), ["My bank is open.", "en-GB"]);
+  await click('.dictionary-example:has(a[href*="www.merriam-webster.com"]) button');
+  assert.deepEqual(await page.evaluate(() => window.spoken), ["My bank opens at nine.", "en-GB"]);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
 
   await next();
@@ -142,16 +165,19 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   await respond("oxford", oxfordBank);
   await respond("cambridge", bank);
   await respond("longman", "", 503);
+  await respond("webster", websterBank);
+  assert.deepEqual(await definitions(), ["the edge of a waterway", "the side of a river", "the edge of a river", "land along a river"]);
   await page.waitForSelector("#card-quotes blockquote");
-  assert.deepEqual(await quotes(), ["We walked along the bank.", "We sat on the bank.", "I walked along the bank."]);
+  assert.deepEqual(await quotes(), ["We walked along the bank.", "We sat on the bank.", "I walked along the bank.", "We stood on the bank."]);
   assert.equal(await page.locator("blockquote b").count(), 0);
   await previous();
   assert.deepEqual(await quotes(), moneyQuotes);
   assert.equal(await collinsQuote.getAttribute("cite"), "https://dict.youdao.com/w/eng/bank/#collinsResult");
-  assert.equal(await page.evaluate(() => calls.length), 8);
+  assert.deepEqual(await definitions(), moneyDefinitions);
+  assert.equal(await page.evaluate(() => calls.length), 10);
 
   await next(); // Retry only the failed Longman lookup.
-  assert.equal(await page.evaluate(() => calls.length), 9);
+  assert.equal(await page.evaluate(() => calls.length), 11);
   await page.evaluate(() => { window.retry = latest.longman; });
   await next();
   assert.equal(await page.evaluate(() => retry.signal.aborted), true);
@@ -173,9 +199,15 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   assert.equal(await page.evaluate(() => latest.cambridge.url.split("/").pop()), "ice-cream");
   assert.equal(await page.evaluate(() => new URL(latest.collins.url).searchParams.get("q")), "ice cream");
   assert.equal(await page.locator("#collins-source").getAttribute("href"), "https://dict.youdao.com/w/eng/ice%20cream/#collinsResult");
+  assert.equal(await page.evaluate(() => latest.webster.url), proxy + webster + "ice%20cream");
+  await page.evaluate(() => { window.iceRequests = latest; window.latest = {}; });
   await next();
-  assert.equal(await page.evaluate(() => calls.length), 17);
-  assert.equal(await page.evaluate(() => Object.values(latest).every((call) => call.signal.aborted)), true);
+  // Even a fully offline card should request live definitions for the five saved examples.
+  const saved = await quotes();
+  assert.equal(saved.length, 5);
+  assert.equal(await page.evaluate(() => calls.length), 26);
+  assert.equal(await page.evaluate(() => Object.values(iceRequests).every((call) => call.signal.aborted)), true);
+  await page.evaluate(() => { window.abilityRequests = latest; window.latest = iceRequests; });
   await respond("oxford", oxfordResponse("ice-cream", "ice cream", "noun", [
     ["dessert", "frozen dessert", "I like ice cream."]
   ]));
@@ -185,7 +217,18 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   await respond("collins", { collins: { collins_entries: [
     collinsGroup("ice cream", ["N-MASS", "a frozen dessert", "I like ice cream."])
   ] } });
-  assert.equal((await quotes()).length, 5);
+  await respond("webster", `<link rel="canonical" href="${webster}ice-cream">` +
+    websterEntry(1, "ice cream", "noun", "a frozen dessert", "I like ice cream."));
+  assert.deepEqual(await definitions(), []);
+  await page.evaluate(() => { window.latest = abilityRequests; });
+  await respond("webster", `<link rel="canonical" href="${webster}ability">` +
+    websterEntry(1, "ability", "noun", "a skill or power", "He has ability."));
+  assert.deepEqual(await definitions(), ["a skill or power"]);
+  assert.deepEqual(await quotes(), saved);
+  assert.equal(await page.locator("#card-links a").count(), 5);
+  assert.equal(await page.locator("#review-controls,#card-status,.flashcard-summary,#mark-again,#mark-remembered").count(), 0);
+  await click("#restart-session");
+  assert.equal(await page.locator("#card-word").innerText(), "bank (money)");
   assert.deepEqual(errors, []);
 });
 
@@ -217,7 +260,8 @@ test("Oxford selects the right official entry or keeps the lookup links", async 
     ["of a river", "land beside water", "On the bank"]
   ]));
   assert.deepEqual(await quotes(), []);
-  assert.equal(await oxfordLookup.getAttribute("href"), oxford + "bank_1");
+  assert.equal(await page.locator('.dictionary-example a[href*="oxfordlearnersdictionaries.com"]').getAttribute("href"), oxford + "bank_1");
+  assert.equal(await page.locator(".dictionary-definition").innerText(), "land beside water");
 
   await next();
   const wrongSource = oxfordResponse("rock_1", "rock", "noun", [["music", "popular music", "I like rock."]]);
@@ -265,7 +309,7 @@ test("Oxford and Collins respect their own Retry-After delays and preserve looku
 test("Collins requires a matching headword, POS, definition and complete English example", async (t) => {
   const { page, next, respond, quotes, errors } =
     await openDeck(t, ["study", "rock (music)", "bear (animal)", "kind (caring)", "kind (type)", "ice cream"]);
-  const lookup = page.locator('#card-lookups a[href^="https://www.collinsdictionary.com/"]');
+  const lookup = page.locator('#card-links a[href^="https://www.collinsdictionary.com/"]');
   const expectLookup = async (term) => {
     assert.deepEqual(await quotes(), []);
     assert.equal(await lookup.getAttribute("href"), "https://www.collinsdictionary.com/dictionary/english/" + term);
@@ -302,5 +346,69 @@ test("Collins requires a matching headword, POS, definition and complete English
   await next();
   await respond("collins", null, 503);
   await expectLookup("ice-cream");
+  assert.deepEqual(errors, []);
+});
+
+test("Merriam-Webster keeps examples with their own sense and rejects mismatched pages", async (t) => {
+  const { page, next, respond, quotes, errors } =
+    await openDeck(t, ["bear (deal with)", "bear (animal)", "rock (music)", "kind (type)", "May", "ice cream", "study"]);
+  const def = page.locator(".dictionary-definition");
+  const link = page.locator('#card-links a[href*="www.merriam-webster.com/"]');
+  const serve = (slug, entries) => respond("webster", `<link rel="canonical" href="${webster + slug}">` + entries);
+  const bear = websterEntry(1, "bear", "noun", "a large mammal", "A bear cub",
+    '<span class="sdsense"><span class="dtText">a trader</span><div class="sub-content-thread">' +
+    '<span class="ex-sent">A bear sells stocks.</span></div></span>') +
+    websterEntry(2, "bear", "verb (2)", "to <em>endure</em> something difficult", "I cannot bear this heat.") +
+    '<section class="examples-on-web"><span class="ex-sent">A bear is nearby.</span></section>';
+  await serve("bear", bear);
+  assert.deepEqual(await quotes(), ["I cannot bear this heat."]);
+  assert.equal(await def.innerText(), "to endure something difficult");
+  assert.equal(await page.locator("blockquote").getAttribute("cite"), webster + "bear");
+  await next();
+  await serve("bear", bear);
+  assert.deepEqual(await quotes(), []);
+  assert.equal(await def.innerText(), "a large mammal");
+  assert.equal(await link.getAttribute("href"), webster + "bear");
+  await next();
+  await serve("rocky", websterEntry(1, "rock", "noun", "a style of music", "We play rock."));
+  assert.equal(await def.count(), 0);
+  await next();
+  await serve("kind", websterEntry(1, "kind", "adjective", "a type", "They were kind.") +
+    websterEntry(2, "kindly", "noun", "a type", "I like this kind."));
+  assert.equal(await def.count(), 0);
+  await next();
+  await serve("may", websterEntry(1, "may", "noun", "a month", "It is May.") +
+    websterEntry(2, "May", "noun (2)", "the fifth month", "We arrived in May."));
+  assert.equal(await def.innerText(), "the fifth month");
+  assert.deepEqual(await quotes(), ["We arrived in May."]);
+  await next();
+  await serve("ice-cream", websterEntry(1, "ice cream", "noun", "a frozen dessert", "I like ice cream."));
+  assert.deepEqual(await quotes(), ["I like ice cream."]);
+  await next();
+  await serve("study", websterEntry(1, "study", "noun", "a room", "She has a study.") +
+    websterEntry(2, "study", "noun", "a detailed critical inspection", "A careful study"));
+  assert.equal(await def.innerText(), "a detailed critical inspection");
+  assert.deepEqual(await quotes(), []);
+  assert.equal(await link.getAttribute("href"), webster + "study");
+  assert.deepEqual(errors, []);
+});
+
+test("Capitalized terms use their own definitions and retain lookup links on failures", async (t) => {
+  const { page, next, respond, quotes, errors } = await openDeck(t, ["May", "March"]);
+  assert.equal(await page.evaluate(() => latest.longman.url), "https://www.ldoceonline.com/dictionary/may");
+  await respond("longman", '<div class="ldoceEntry"><span class="HWD">may</span><span class="POS">noun</span>' +
+    '<div class="Sense"><span class="DEF">wrong month</span><span class="EXAMPLE">We may go.</span></div></div>' +
+    '<div class="ldoceEntry"><span class="HWD">May</span><span class="POS">noun</span>' +
+    '<div class="Sense"><span class="DEF">a month after April</span><span class="EXAMPLE">We may go.</span></div></div>');
+  await respond("collins", { collins: { collins_entries: [
+    collinsGroup("May", ["N-VAR", "<b>May</b> is a month. 5月", "It is May."])
+  ] } });
+  await respond("webster", "", 429, { "Retry-After": "60" });
+  assert.deepEqual(await page.locator(".dictionary-definition").allTextContents(), ["a month after April", "May is a month."]);
+  assert.deepEqual(await quotes(), ["It is May."]);
+  await next();
+  assert.equal(await page.evaluate(() => calls.filter(url => url.includes("www.merriam-webster.com")).length), 1);
+  assert.equal(await page.locator('#card-lookups a[href*="www.merriam-webster.com"]').getAttribute("href"), webster + "March");
+  assert.equal(await page.locator(".dictionary-definition").count(), 0);
   assert.deepEqual(errors, []);
 });

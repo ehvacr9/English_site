@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#7772e8">
   <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，直接查看英文釋義、辭典例句與查詢連結，還能朗讀單字和例句。">
   <title>單字卡｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=open-cards-1">
+  <link rel="stylesheet" href="./styles.css?v=dictionary-definitions-1">
   <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
   <script src="./longman-words.js?v=libraries-1" defer></script>
   <script src="./wordlist-membership.js?v=libraries-1" defer></script>
   <script src="./vocabulary.js?v=combined-1" defer></script>
   <script src="./card-answers.js?v=dictionary-examples-1" defer></script>
-  <script src="./flashcards.js?v=collins-examples-1" defer></script>
+  <script src="./flashcards.js?v=dictionary-definitions-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -31,11 +31,11 @@
   <div class="workspace">
     <header class="topbar"><div class="breadcrumb">我的英語資料庫 <span>/</span> <strong>單字卡</strong></div><span class="header-label">FLASHCARDS</span></header>
     <main id="main" tabindex="-1">
-      <div class="page-heading"><div><div class="eyebrow">READ · LISTEN · REVIEW</div><h1>單字卡</h1><p>從統整詞庫隨機抽一個單字，閱讀釋義、聽發音，並標記熟悉程度。</p></div><span class="entry-count" id="deck-count">3,578 筆詞條</span></div>
+      <div class="page-heading"><div><div class="eyebrow">READ · LISTEN</div><h1>單字卡</h1><p>從統整詞庫隨機抽一個單字，比較五家辭典的英文釋義，聽單字與例句。</p></div><span class="entry-count" id="deck-count">3,578 筆詞條</span></div>
       <section class="flashcard-panel" aria-label="單字卡練習">
         <div class="flashcard-toolbar">
           <span class="flashcard-deck-label">隨機練習</span>
-          <span id="card-status" role="status" aria-live="polite">正在載入單字卡…</span>
+          <button type="button" id="restart-session">重新洗牌</button>
         </div>
         <div class="flashcard-progress" aria-hidden="true"><span id="progress-bar"></span></div>
         <article class="flashcard" id="flashcard" aria-live="polite">
@@ -52,11 +52,11 @@
             </div>
           </div>
           <section class="flashcard-definition" aria-labelledby="definition-heading">
-            <h3 id="definition-heading" lang="en">Definition <span id="definition-pos"></span></h3>
+            <h3 id="definition-heading">核心釋義 <span id="definition-pos" lang="en"></span></h3>
             <p class="definition-text" id="card-definition" lang="en"></p>
           </section>
           <section class="flashcard-examples" aria-labelledby="examples-heading">
-            <h3 id="examples-heading">辭典例句與查詢</h3>
+            <h3 id="examples-heading" lang="en">Definition &amp; Examples</h3>
             <div class="card-links" id="card-links">
               <div id="card-quotes"></div>
               <div id="card-lookups"></div>
@@ -68,25 +68,14 @@
           <button type="button" class="audio-button" id="replay-audio"><span aria-hidden="true">▶</span> 重播語音</button>
           <button type="button" class="primary-button" id="next-card">再抽一張 →</button>
         </div>
-        <div class="review-controls" id="review-controls">
-          <span>這張卡熟悉嗎？</span>
-          <button type="button" class="again-button" id="mark-again">再複習</button>
-          <button type="button" class="remember-button" id="mark-remembered">記得</button>
-        </div>
         <p class="flashcard-note" id="speech-note">發音使用裝置的合成語音，實際口音依瀏覽器而異。</p>
         <p class="flashcard-error" id="flashcard-error" role="alert" hidden></p>
       </section>
-      <section class="flashcard-summary" aria-labelledby="summary-heading">
-        <h2 id="summary-heading">本次練習</h2>
-        <p><span id="reviewed-count">0</span> 張已評估 <span class="summary-separator">·</span> 記得 <strong id="remembered-count">0</strong> 張</p>
-        <button type="button" id="restart-session">重新洗牌</button>
-      </section>
       <aside class="library-note"><h2>練習說明</h2>
-        <p>例句取自各家辭典，每家選一句。點選辭典名稱可開啟官方詞條，沒有合適例句時只顯示查詢連結。</p>
-        <p>若缺少例句，顯示單字卡時會向對應服務查詢。本站透過 <a href="https://cors.dev/docs" target="_blank" rel="noopener noreferrer">CORS.dev</a> 傳送 Oxford 詞條網址或 Collins 查詢詞。Collins 即時例句取自有道詞典的《柯林斯英漢雙解大詞典》，可能與 Collins 官網不同。<a id="collins-source" href="https://dict.youdao.com/" target="_blank" rel="noopener noreferrer">查閱這個詞的雙解版</a></p>
+        <p>每家辭典列出符合詞性和義項的英文釋義，並選用一則完整例句。沒有合適例句時仍可點選辭典名稱查閱官方詞條。</p>
+        <p>顯示單字卡時，本站透過 <a href="https://cors.dev/docs" target="_blank" rel="noopener noreferrer">CORS.dev</a> 讀取 Oxford、Merriam-Webster 官方詞條和有道詞典的《柯林斯英漢雙解大詞典》。查詢時會傳送詞條網址或查詢詞。雙解版內容可能與 Collins 官網不同。<a id="collins-source" href="https://dict.youdao.com/" target="_blank" rel="noopener noreferrer">查閱這個詞的雙解版</a></p>
         <p>Cambridge 使用<a href="https://github.com/chenelias/cambridge-dictionary-api" target="_blank" rel="noopener noreferrer">第三方 API</a>，Longman 直接查詢辭典網站。離線時仍可閱讀已收錄的例句與釋義。</p>
-        <p>英文釋義由本站自編或取自 <a href="./wordnet-license.txt" target="_blank" rel="noopener noreferrer">WordNet 3.0（授權說明）</a>。</p>
-        <p>評估只記錄於本頁。重新洗牌會清除本次紀錄，並從全部詞條重新抽卡。</p>
+        <p>核心釋義由本站自編或取自 <a href="./wordnet-license.txt" target="_blank" rel="noopener noreferrer">WordNet 3.0（授權說明）</a>。重新洗牌會從全部詞條重新抽卡。</p>
       </aside>
       <footer class="footer"><span><strong>Daily English</strong> · 單字卡</span><a href="./index.html">回到常用詞彙庫</a></footer>
     </main>

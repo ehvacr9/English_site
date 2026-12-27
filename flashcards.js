@@ -7,7 +7,6 @@
   if (!pool || !pool.every(({ word }) => answers?.[word]?.definition)) {
     $("flashcard-error").textContent = "無法載入單字卡資料，請重新整理頁面或檢查網路。";
     $("flashcard-error").hidden = false;
-    $("card-status").textContent = "單字卡載入失敗";
     document.querySelectorAll("button, input").forEach((control) => { control.disabled = true; });
     return;
   }
@@ -21,9 +20,8 @@
     }
   }
 
-  const reviews = new Map();
-  const exampleCache = new Map();
-  const pendingExamples = new Set();
+  const senseCache = new Map();
+  const pendingLookups = new Set();
   let currentIndex = 0;
   const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
@@ -40,16 +38,7 @@
     window.speechSynthesis.speak(utterance);
   }
 
-  function updateSummary() {
-    $("reviewed-count").textContent = reviews.size;
-    $("remembered-count").textContent = [...reviews.values()].filter((remembered) => remembered).length;
-    const reviewed = reviews.get(currentIndex);
-    $("card-status").textContent = reviewed === undefined ? "尚未評估" : (reviewed ? "已記錄：記得" : "已記錄：再複習");
-  }
-
-  function showExample(anchor, sentence, source = anchor.href) {
-    const row = document.createElement("div");
-    row.className = "dictionary-example";
+  function exampleQuote(sentence, source) {
     const quote = document.createElement("blockquote");
     quote.cite = source;
     const text = document.createElement("span");
@@ -63,26 +52,52 @@
     audio.disabled = !speechAvailable;
     audio.addEventListener("click", () => speak(sentence));
     quote.append(text, audio);
-    row.append(anchor, quote);
-    // Preserve dictionary order even when the requests finish out of order.
-    const quotes = $("card-quotes");
-    row.dataset.order = anchor.dataset.order;
-    const next = [...quotes.children].find((other) => Number(other.dataset.order) > Number(row.dataset.order));
-    quotes.insertBefore(row, next || null);
+    return quote;
   }
 
-  // Some distinct cards share a headword and even the same part of speech.
-  // For these cards, require evidence in the dictionary's own sense heading or definition.
+  function showSense(anchor, { definition, sentence }, source = anchor.href) {
+    // A saved example may already be visible when its live definition arrives.
+    let row = anchor.closest(".dictionary-example");
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "dictionary-example";
+      row.append(anchor, document.createElement("div"));
+      row.dataset.order = anchor.dataset.order;
+      const quotes = $("card-quotes");
+      const next = [...quotes.children].find((other) => Number(other.dataset.order) > Number(row.dataset.order));
+      quotes.insertBefore(row, next || null);
+    }
+    const content = row.lastElementChild;
+    if (definition) {
+      const meaning = document.createElement("p");
+      meaning.className = "dictionary-definition";
+      meaning.lang = "en";
+      meaning.textContent = definition;
+      content.prepend(meaning);
+    }
+    if (sentence && !content.querySelector("blockquote")) content.append(exampleQuote(sentence, source));
+  }
+
+  // Require sense-specific wording for homonyms and allow common synonyms of short glosses.
   const senseHints = new Map([
     ["bank (money)", /\b(money|financial|loans?)\b/],
     ["bank (river)", /\b(river|stream|canal|lake)\b/],
     ["bear (deal with)", /\b(accept|deal with|endure|unpleasant|painful)\b/],
-    ["bear (animal)", /\b(animal|mammal)\b/],
+    ["bear (animal)", /\b(animals?|mammals?)\b/],
+    ["beautiful", /\b(beauty|attractive|aesthetic|pleasure to the senses)\b/],
+    ["friend", /\b(know|like|affection|esteem|enjoy)\b/],
+    ["map", /\b(drawing|diagram|earth|flat surface)\b/],
+    ["music", /\b(sounds?|melody|rhythm|instruments?)\b/],
+    ["quickly", /\b(fast|rapidly|speedily|speed)\b/],
+    ["school", /\b(children|teaching|educat(?:ed|ion|ional)|instruction)\b/],
+    ["sleep", /\b(rest|asleep|sleep|eyes closed|unconscious)\b/],
+    ["student", /\b(learn(?:er|ing)|studying|school|university|college|enrolled)\b/],
+    ["study", /\b(research|examin(?:e|es|ing|ation)|inspection|analysis|critical|consider .+ carefully)\b/],
     ["kind (type)", /\b(types?|sorts?|categor(?:y|ies)|group|class)\b/],
-    ["kind (caring)", /\b(gentle|caring|helpful|considerate|generous|friendly)\b/],
+    ["kind (caring)", /\b(gentle|care|caring|helpful|considerate|generous|friendly)\b/],
     ["lie1", /\b(flat|horizontal|lying down)\b/],
     ["lie2 (tell a lie)", /\b(untrue|not true|false|truth)\b/],
-    ["light (from the sun/a lamp)", /\b(sun|lamp|see|brightness)\b/],
+    ["light (from the sun/a lamp)", /\b(sun|lamp|see|brightness|vision)\b/],
     ["light (not heavy)", /\b(weight|weighs?|weighing|heavy)\b/],
     ["match (contest/correspond)", /\b(game|competition|contest|teams?|correspond)\b/],
     ["mine (hole in the ground)", /\b(ground|coal|minerals?|metals?)\b/],
@@ -116,45 +131,54 @@
     });
   }
 
-  function exampleCriteria(entry, term, definitionPos) {
+  // A few local notes describe only one of the parts of speech on the card.
+  const noteParts = new Map([
+    ["light (from the sun/a lamp)", "noun"], ["good", "adjective"], ["water", "noun"],
+    ["map", "noun"], ["book", "noun"], ["run", "verb"], ["love", "noun"]
+  ]);
+
+  function senseCriteria(entry, term) {
+    const definitionPos = answers[entry.word].pos || noteParts.get(entry.word);
     const word = normalize(term);
     const parts = entry.groups.flatMap(({ pos }) => partsOfSpeech(pos))
       .filter((part) => !definitionPos || partsOfSpeech(definitionPos).includes(part));
-    const pattern = new RegExp("\\b" + word.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
+    const capitalized = /^[A-Z]/.test(term);
+    const pattern = new RegExp("\\b" + (capitalized ? term : word).replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
     return {
       hint: senseHints.get(entry.word),
       matchesWord: (headword) => typeof headword === "string" && normalize(headword) === word &&
-        (!/^[A-Z]/.test(term) || headword.trim() === term),
+        (!capitalized || headword.trim() === term),
       matchesPos: (pos) => partsOfSpeech(pos).some((part) => parts.includes(part)),
       sentence(text) {
         if (typeof text !== "string") return;
         const sentence = text.trim().replace(/\s+/g, " ");
         if (sentence.length <= 155 && /^[A-Z].*[.?!]$/.test(sentence) &&
-            !/[<>]|\(=/.test(sentence) && pattern.test(normalize(sentence))) return sentence;
+            !/[<>…]|\.{3}|\(=/.test(sentence) && pattern.test(capitalized ? sentence : normalize(sentence))) return sentence;
       }
     };
   }
 
-  function longmanExample(html, entry, term) {
-    // Keep remote markup inert. Only a matching example's plain text leaves this template.
+  function longmanSense(html, entry, { term }) {
     const template = document.createElement("template");
     template.innerHTML = html;
-    const criteria = exampleCriteria(entry, term);
+    const criteria = senseCriteria(entry, term);
+    const senses = [];
     for (const section of template.content.querySelectorAll(".ldoceEntry")) {
-      if (!criteria.matchesWord(section.querySelector(".HWD")?.textContent) ||
-          !criteria.matchesPos(section.querySelector(".POS")?.textContent)) continue;
-      for (const item of section.querySelectorAll(".EXAMPLE")) {
-        if (item.closest(".ldoceEntry") !== section) continue;
-        if (criteria.hint) {
-          const sense = item.closest(".Sense");
-          const signpost = sense?.querySelector(".SIGNPOST")?.textContent || "";
-          const definition = sense?.querySelector(".DEF")?.textContent || "";
-          if (!criteria.hint.test(normalize(signpost + " " + definition))) continue;
-        }
-        const sentence = criteria.sentence(item.textContent);
-        if (sentence) return sentence;
+      if (!criteria.matchesWord(section.querySelector(".HWD")?.textContent)) continue;
+      const pos = section.querySelector(".POS")?.textContent;
+      for (const node of section.querySelectorAll(".Sense .DEF")) {
+        const group = node.closest(".Subsense, .Sense");
+        if (group.closest(".ldoceEntry") !== section) continue;
+        const examples = [...group.querySelectorAll(".EXAMPLE")].filter((item) =>
+          item.closest(".Subsense, .Sense") === group);
+        senses.push({
+          pos, text: node.textContent,
+          heading: group.closest(".Sense").querySelector(".SIGNPOST")?.textContent,
+          example: examples.map((item) => ({ text: item.textContent }))
+        });
       }
     }
+    return matchSense(entry, term, senses);
   }
 
   const commonWords = new Set(("the and but for with from into about that this which when where what who how " +
@@ -167,40 +191,46 @@
       .map((word) => word.replace(/^([a-z]{3,})(ed|s)$/, "$1")));
   }
 
-  function matchExample(entry, term, headword, senses) {
-    const card = answers[entry.word];
-    const criteria = exampleCriteria(entry, term, card.pos);
-    if (!criteria.matchesWord(headword) || !Array.isArray(senses)) return;
-    const words = keywords(card.definition);
+  function matchSense(entry, term, senses) {
+    if (!Array.isArray(senses)) return;
+    const criteria = senseCriteria(entry, term);
+    const words = keywords(answers[entry.word].definition);
     for (const word of keywords(term)) words.delete(word);
     let bestScore = 0;
-    let bestSentence;
+    let best;
     for (const sense of senses) {
       if (!criteria.matchesPos(sense?.pos) || typeof sense.text !== "string") continue;
-      const score = criteria.hint ? Number(criteria.hint.test(normalize(sense.text))) :
-        [...keywords(sense.text)].filter((word) => words.has(word)).length;
-      // A better match without a full sentence should leave the link, not a weaker sense.
-      if (!score || score < bestScore || (score === bestScore && bestSentence)) continue;
-      bestScore = score;
-      bestSentence = undefined;
-      if (!Array.isArray(sense.example)) continue;
-      for (const example of sense.example) {
-        bestSentence = criteria.sentence(example?.text);
-        if (bestSentence) break;
+      const definition = sense.text.replace(/\s+/g, " ").trim().replace(/\s*:$/, "");
+      if (!definition || /[<>]/.test(definition)) continue;
+      const context = (sense.heading || "") + " " + definition;
+      if (criteria.hint && !criteria.hint.test(normalize(context))) continue;
+      if (entry.word === "bank (money)" && /\b(gambling|games?|chips|casino)\b/i.test(definition)) continue;
+      const score = (criteria.hint ? 1 : 0) + [...keywords(context)].filter((word) => words.has(word)).length;
+      // Never borrow an example from a weaker sense just to fill a gap.
+      if (!score || score < bestScore || (score === bestScore && best?.sentence)) continue;
+      let sentence;
+      if (Array.isArray(sense.example)) {
+        for (const example of sense.example) {
+          sentence = criteria.sentence(example?.text);
+          if (sentence) break;
+        }
       }
+      if (score === bestScore && !sentence) continue;
+      bestScore = score;
+      best = { definition, sentence };
     }
-    return bestSentence;
+    return best;
   }
 
   const oxfordBase = "https://www.oxfordlearnersdictionaries.com/definition/english/";
   const oxfordParts = { "linking verb": "verb", "ordinal number": "number" };
 
   function liveLink(entry, group) {
-    if (["Cambridge", "Longman", "Collins"].includes(group[0]?.name)) return group[0];
+    if (["Cambridge", "Longman", "Collins", "Merriam-Webster"].includes(group[0]?.name)) return group[0];
     if (group[0]?.name !== "Oxford") return;
 
     // Oxford has separate pages for parts of speech and some numbered homonyms.
-    const criteria = exampleCriteria(entry, entry.terms[0], answers[entry.word].pos);
+    const criteria = senseCriteria(entry, entry.terms[0]);
     const links = group.filter(({ name, url, pos }) => {
       if (name !== "Oxford" || !url.startsWith(oxfordBase) || !/^[a-z0-9_-]+$/.test(url.slice(oxfordBase.length))) return false;
       const part = pos.replace(/ \d+$/, "");
@@ -215,7 +245,7 @@
     return links[0];
   }
 
-  function oxfordExample(html, entry, link) {
+  function oxfordSense(html, entry, link) {
     // The proxy can follow redirects. Only accept the exact Oxford page we requested.
     const template = document.createElement("template");
     template.innerHTML = html;
@@ -225,6 +255,7 @@
     if (!page || page.id !== link.url.slice(oxfordBase.length)) return;
     const word = page.querySelector(".webtop .headword");
     word?.querySelector(".hm")?.remove();
+    if (!senseCriteria(entry, link.term).matchesWord(word?.textContent)) return;
     const pos = normalize(page.querySelector(".webtop .pos")?.textContent || "");
     if (pos !== link.pos.replace(/ \d+$/, "")) return;
 
@@ -237,11 +268,11 @@
       const examples = sense.querySelectorAll(":scope > .examples > li > .x");
       senses.push({
         pos: oxfordParts[pos] || pos,
-        text: heading + " " + definition.textContent,
+        heading, text: definition.textContent,
         example: Array.from(examples, (node) => ({ text: node.textContent }))
       });
     }
-    return matchExample(entry, link.term, word?.textContent, senses);
+    return matchSense(entry, link.term, senses);
   }
 
   const proxy = "https://proxy.cors.dev/";
@@ -252,12 +283,12 @@
     AUX: "auxiliary verb", NUM: "number", ORD: "number", EXCLAM: "interjection"
   };
 
-  function collinsExample(data, entry, { term }) {
+  function collinsSense(data, entry, { term }) {
     // Only use English examples attached to an individual Collins sense.
     const groups = data?.collins?.collins_entries;
     if (!Array.isArray(groups)) return;
     const headword = groups.find((group) => group?.headword === term)?.headword ?? groups[0]?.headword;
-    if (typeof headword !== "string") return;
+    if (!senseCriteria(entry, term).matchesWord(headword)) return;
     const senses = [];
     for (const group of groups) {
       if (group?.headword !== headword || !Array.isArray(group?.entries?.entry)) continue;
@@ -269,7 +300,7 @@
           // N-COUNT and V-T/V-I describe subtypes. PHRASE and PHRASAL VERB are separate uses.
           const pos = collinsParts[tag.split(/[- /]/, 1)[0]];
           if (!pos) continue;
-          const text = sense.tran.replace(/<[^>]*>/g, " ").split(/[\u3400-\u9fff]/, 1)[0];
+          const text = sense.tran.replace(/<[^>]*>/g, "").split(/(?:\s+\d+)?[\u3400-\u9fff（【]/, 1)[0];
           const sentences = sense.exam_sents?.sent;
           const example = Array.isArray(sentences) ? sentences
             .map((s) => s?.eng_sent)
@@ -279,49 +310,90 @@
         }
       }
     }
-    return matchExample(entry, term, headword, senses);
+    return matchSense(entry, term, senses);
+  }
+
+  const websterBase = "https://www.merriam-webster.com/dictionary/";
+
+  function websterSense(html, entry, { term }) {
+    // Keep remote markup inert and exclude related pages, news and supplementary dictionaries.
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const page = template.content;
+    const canonical = page.querySelector('link[rel="canonical"]')?.getAttribute("href");
+    if (!canonical?.startsWith(websterBase)) return;
+    const slug = (word) => normalize(word).replaceAll(" ", "-");
+    if (slug(decodeURIComponent(canonical.slice(websterBase.length))) !== slug(term)) return;
+
+    const criteria = senseCriteria(entry, term);
+    const senses = [];
+    for (const section of page.querySelectorAll('.entry-word-section-container[id^="dictionary-entry-"]')) {
+      if (!criteria.matchesWord(section.querySelector(".entry-header .hword")?.textContent)) continue;
+      const part = section.querySelector(".entry-header .parts-of-speech")?.textContent;
+      const pos = part?.trim().replace(/\s*\(\d+\)$/, "");
+      if (!criteria.matchesPos(pos)) continue;
+      // A .dt can contain a more specific .sdsense with its own definition and examples.
+      for (const node of section.querySelectorAll(".vg .sense :is(.dt, .sdsense) > .dtText")) {
+        const text = node.textContent.trim().replace(/^:\s*/, "");
+        if (/^(see|compare)\b/i.test(text) || /:\s*such as$/i.test(text)) continue;
+        const examples = node.parentElement.querySelectorAll(":scope > .sub-content-thread > .ex-sent");
+        senses.push({
+          pos, text,
+          example: Array.from(examples, (item) => ({ text: item.textContent }))
+        });
+      }
+    }
+    return matchSense(entry, term, senses);
   }
 
   const providers = {
     Oxford: {
       url: (link) => proxy + link.url,
       type: "text/html",
-      parse: oxfordExample
+      parse: oxfordSense
     },
     Cambridge: {
       url: (link) => "https://dictionary-api.eliaschen.dev/api/dictionary/en/" +
         encodeURIComponent(link.term.replaceAll(" ", "-")),
       type: "application/json",
-      parse: (data, entry, link) => matchExample(entry, link.term, data?.word, data?.definition)
+      parse(data, entry, { term }) {
+        if (senseCriteria(entry, term).matchesWord(data?.word)) return matchSense(entry, term, data?.definition);
+      }
     },
     Longman: {
-      url: (link) => link.url.startsWith("https://www.ldoceonline.com/dictionary/") && link.url,
+      // Longman redirects capitalized URLs. Check the original case on the returned headword.
+      url: (link) => link.url.startsWith("https://www.ldoceonline.com/dictionary/") && link.url.toLowerCase(),
       type: "text/html",
-      parse: (html, entry, link) => longmanExample(html, entry, link.term)
+      parse: longmanSense
     },
     Collins: {
       url: ({ term }) => proxy + "https://dict.youdao.com/jsonapi?q=" + encodeURIComponent(term) +
         "&dicts=" + collinsFields,
       source: ({ term }) => "https://dict.youdao.com/w/eng/" + encodeURIComponent(term) + "/#collinsResult",
       type: "application/json",
-      parse: collinsExample
+      parse: collinsSense
+    },
+    "Merriam-Webster": {
+      url: (link) => link.url.startsWith(websterBase) && proxy + link.url,
+      type: "text/html",
+      parse: websterSense
     }
   };
 
-  async function loadExample(entry, anchor, link) {
+  async function loadSense(entry, anchor, link) {
     if (!window.fetch || !window.AbortController) return;
     const provider = providers[link.name];
     const url = provider.url(link);
     if (!url) return;
     const key = link.name + ":" + entry.word;
     const source = provider.source?.(link);
-    if (exampleCache.has(key)) {
-      showExample(anchor, exampleCache.get(key), source);
+    if (senseCache.has(key)) {
+      showSense(anchor, senseCache.get(key), source);
       return;
     }
     if (provider.retryAt > Date.now()) return;
     const controller = new AbortController();
-    pendingExamples.add(controller);
+    pendingLookups.add(controller);
     const timer = setTimeout(() => controller.abort(), 6500);
     try {
       const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer",
@@ -336,16 +408,16 @@
       if (type !== provider.type) return;
       const body = type === "application/json" ? await response.json() : await response.text();
       if (controller.signal.aborted || !anchor.isConnected) return;
-      const sentence = provider.parse(body, entry, link);
-      if (sentence) {
-        exampleCache.set(key, sentence);
-        showExample(anchor, sentence, source);
+      const result = provider.parse(body, entry, link);
+      if (result) {
+        senseCache.set(key, result);
+        showSense(anchor, result, source);
       }
     } catch {
       // The lookup link remains usable when offline, blocked, or navigating away.
     } finally {
       clearTimeout(timer);
-      pendingExamples.delete(controller);
+      pendingLookups.delete(controller);
     }
   }
 
@@ -356,7 +428,7 @@
     $("card-quotes").replaceChildren();
     for (const [index, group] of dictionaryLinks(entry).entries()) {
       const selected = group.find((link) => examples?.[link.url]);
-      const lookup = selected ? null : liveLink(entry, group);
+      const lookup = liveLink(entry, selected ? [selected] : group);
       for (const link of group) {
         const anchor = document.createElement("a");
         anchor.href = link.url;
@@ -366,20 +438,20 @@
         anchor.textContent = link.name + (link.detail ? " · " + link.detail : "") + " ↗";
         anchor.setAttribute("aria-label", anchor.textContent + "（另開分頁）");
         if (link === selected) {
-          showExample(anchor, examples[link.url]);
+          showSense(anchor, { sentence: examples[link.url] });
         } else {
           links.append(anchor);
-          if (link === lookup) lookups.push({ anchor, link });
         }
+        if (link === lookup) lookups.push({ anchor, link });
       }
     }
     $("card-lookups").replaceChildren(links);
-    for (const { anchor, link } of lookups) loadExample(entry, anchor, link);
+    for (const { anchor, link } of lookups) loadSense(entry, anchor, link);
   }
 
   function render() {
-    for (const controller of pendingExamples) controller.abort();
-    pendingExamples.clear();
+    for (const controller of pendingLookups) controller.abort();
+    pendingLookups.clear();
     if (speechAvailable) window.speechSynthesis.cancel();
     const entry = entries[currentIndex];
     const card = answers[entry.word];
@@ -396,7 +468,6 @@
     $("previous-card").disabled = currentIndex === 0;
     $("next-card").disabled = currentIndex === entries.length - 1;
     $("progress-bar").style.width = `${((currentIndex + 1) / entries.length) * 100}%`;
-    updateSummary();
   }
 
   function goToCard(nextIndex) {
@@ -407,26 +478,17 @@
     document.querySelector(".flashcard-panel").scrollIntoView({ block: "start" });
   }
 
-  function review(remembered) {
-    reviews.set(currentIndex, remembered);
-    if (currentIndex < entries.length - 1) goToCard(currentIndex + 1);
-    else updateSummary();
-  }
-
   $("play-word").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
   $("replay-audio").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
   $("previous-card").addEventListener("click", () => goToCard(currentIndex - 1));
   $("next-card").addEventListener("click", () => goToCard(currentIndex + 1));
-  $("mark-again").addEventListener("click", () => review(false));
-  $("mark-remembered").addEventListener("click", () => review(true));
   $("restart-session").addEventListener("click", () => {
-    reviews.clear();
     shuffle();
     goToCard(0);
   });
   if (!speechAvailable) {
     document.querySelectorAll(".audio-button, .speech-settings input").forEach((control) => { control.disabled = true; });
-    $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可閱讀單字卡及記錄熟悉程度。";
+    $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可閱讀單字卡。";
   }
   shuffle();
   render();
