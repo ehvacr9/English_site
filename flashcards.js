@@ -213,12 +213,12 @@
     return links[0];
   }
 
-  function oxfordExample(response, entry, link) {
-    // Read the original HTML only. Never insert remote nodes or use generated summaries.
-    const data = response?.data;
-    if (response?.code !== 200 || data?.url !== link.url || typeof data.html !== "string") return;
+  function oxfordExample(html, entry, link) {
+    // The proxy can follow redirects. Only accept the exact Oxford page we requested.
     const template = document.createElement("template");
-    template.innerHTML = data.html;
+    template.innerHTML = html;
+    const canonical = template.content.querySelector('link[rel="canonical"]');
+    if (canonical?.getAttribute("href") !== link.url) return;
     const page = template.content.querySelector(".entry");
     if (!page || page.id !== link.url.slice(oxfordBase.length)) return;
     const word = page.querySelector(".webtop .headword");
@@ -244,9 +244,8 @@
 
   const providers = {
     Oxford: {
-      url: (link) => "https://r.jina.ai/" + link.url,
-      headers: { Accept: "application/json", "X-Return-Format": "html" },
-      type: "application/json",
+      url: (link) => "https://proxy.cors.dev/" + link.url,
+      type: "text/html",
       parse: oxfordExample
     },
     Cambridge: {
@@ -272,12 +271,18 @@
       showExample(anchor, exampleCache.get(key));
       return;
     }
+    if (provider.retryAt > Date.now()) return;
     const controller = new AbortController();
     pendingExamples.add(controller);
     const timer = setTimeout(() => controller.abort(), 6500);
     try {
-      const response = await fetch(url, { headers: provider.headers, credentials: "omit", referrerPolicy: "no-referrer",
+      const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer",
         redirect: "error", signal: controller.signal });
+      if (response.status === 429 || response.status === 503) {
+        const delay = response.headers.get("retry-after");
+        if (delay) provider.retryAt = /^\d+$/.test(delay) ? Date.now() + Number(delay) * 1000 : Date.parse(delay);
+        return;
+      }
       if (!response.ok) return;
       const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
       if (type !== provider.type) return;

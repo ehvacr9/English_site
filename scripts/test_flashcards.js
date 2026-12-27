@@ -6,10 +6,11 @@ const { pathToFileURL } = require("node:url");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
 const oxford = "https://www.oxfordlearnersdictionaries.com/definition/english/";
-const reader = "https://r.jina.ai/";
+const proxy = "https://proxy.cors.dev/";
 
 function oxfordResponse(slug, headword, pos, senses) {
-  return { code: 200, data: { url: oxford + slug, html: `
+  return `
+    <link rel="canonical" href="${oxford + slug}">
     <div class="entry" id="${slug}">
       <div class="webtop"><h1 class="headword">${headword}</h1><span class="pos">${pos}</span></div>
       <ol class="senses_multiple">${senses.map(([heading, definition, sentence]) => `
@@ -18,7 +19,7 @@ function oxfordResponse(slug, headword, pos, senses) {
             <ul class="examples"><li><span class="x">${sentence}</span></li></ul>
           </li>
         </span>`).join("")}</ol>
-    </div>` } };
+    </div>`;
 }
 
 const oxfordBank = oxfordResponse("bank_1", "bank", "noun", [
@@ -59,9 +60,9 @@ async function openDeck(t, words) {
     window.calls = [];
     window.latest = {};
     window.fetch = (url, options) => new Promise((resolve) => {
-      const name = { "www.ldoceonline.com": "longman", "r.jina.ai": "oxford",
+      const name = { "www.ldoceonline.com": "longman", "proxy.cors.dev": "oxford",
         "dictionary-api.eliaschen.dev": "cambridge" }[new URL(url).hostname];
-      window.latest[name] = { url, signal: options.signal, headers: options.headers, resolve };
+      window.latest[name] = { url, signal: options.signal, credentials: options.credentials, resolve };
       window.calls.push(url);
     });
     speechSynthesis.speak = (utterance) => { window.spoken = [utterance.text, utterance.lang]; };
@@ -70,13 +71,13 @@ async function openDeck(t, words) {
   const click = (selector) => page.locator(selector).evaluate((element) => element.click());
   const next = () => click("#next-card");
   const previous = () => click("#previous-card");
-  const respond = (provider, data, status = 200) => page.evaluate(([name, body, code]) => {
-    const type = name === "longman" ? "text/html" : "application/json";
+  const respond = (provider, data, status = 200, headers = {}) => page.evaluate(([name, body, code, extra]) => {
+    const type = name === "cambridge" ? "application/json" : "text/html;charset=UTF-8";
     latest[name].resolve({
-      ok: code === 200, headers: new Headers({ "Content-Type": type }),
+      status: code, ok: code === 200, headers: new Headers({ "Content-Type": type, ...extra }),
       json: async () => body, text: async () => body
     });
-  }, [provider, data, status]);
+  }, [provider, data, status, headers]);
   const quotes = () => page.locator("#card-quotes blockquote span").allTextContents();
   const oxfordLookup = page.locator('#card-lookups a[href*="oxfordlearnersdictionaries.com"]');
   return { page, click, next, previous, respond, quotes, oxfordLookup, errors };
@@ -88,8 +89,8 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   const lookup = page.locator('#card-lookups a[href^="https://dictionary.cambridge.org/"]');
   assert.equal(await lookup.count(), 1);
   assert.equal(await oxfordLookup.count(), 1);
-  assert.equal(await page.evaluate(() => latest.oxford.url), reader + oxford + "bank_1");
-  assert.equal(await page.evaluate(() => latest.oxford.headers["X-Return-Format"]), "html");
+  assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "bank_1");
+  assert.equal(await page.evaluate(() => latest.oxford.credentials), "omit");
   assert.equal(await page.evaluate(() => latest.cambridge.url), "https://dictionary-api.eliaschen.dev/api/dictionary/en/bank");
   await respond("longman", '<div class="ldoceEntry"><span class="HWD">bank</span><span class="POS">noun</span>' +
     '<div class="Sense"><span class="DEF">money</span><span class="EXAMPLE">Our bank opens early.</span></div></div>');
@@ -124,7 +125,7 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   await page.evaluate(() => { window.retry = latest.longman; });
   await next();
   assert.equal(await page.evaluate(() => retry.signal.aborted), true);
-  assert.equal(await page.evaluate(() => latest.oxford.url), reader + oxford + "study_1");
+  assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "study_1");
   await respond("oxford", oxfordResponse("study_1", "study", "verb", [
     ["research", "a detailed critical inspection", "They study together."]
   ]));
@@ -161,12 +162,12 @@ test("Oxford selects the right official entry or keeps the lookup links", async 
   assert.match(await oxfordLookup.getAttribute("href"), /search\/english\/\?q=advert/);
 
   await next();
-  assert.equal(await request(), reader + oxford + "across_2");
+  assert.equal(await request(), proxy + oxford + "across_2");
   await respond("oxford", null, 429);
   assert.equal(await oxfordLookup.count(), 2);
 
   await next();
-  assert.equal(await request(), reader + oxford + "lie2_1");
+  assert.equal(await request(), proxy + oxford + "lie2_1");
   await respond("oxford", oxfordResponse("lie2_1", 'lie<span class="hm">2</span>', "verb", [
     ["position", "to rest horizontally", "I lie down."],
     ["truth", "to say something untrue", "I never lie."]
@@ -185,12 +186,33 @@ test("Oxford selects the right official entry or keeps the lookup links", async 
 
   await next();
   const wrongSource = oxfordResponse("rock_1", "rock", "noun", [["music", "popular music", "I like rock."]]);
-  wrongSource.data.url = oxford + "rock_2";
-  await respond("oxford", wrongSource);
+  await respond("oxford", wrongSource.replace(oxford + "rock_1", oxford + "rock_2"));
   assert.deepEqual(await quotes(), []);
   assert.equal(await oxfordLookup.count(), 1);
 
   await next();
-  assert.equal(await request(), reader + oxford + "march_3");
+  assert.equal(await request(), proxy + oxford + "march_3");
+  assert.deepEqual(errors, []);
+});
+
+test("Oxford respects Retry-After without blocking other dictionaries or losing links", async (t) => {
+  const { page, next, previous, respond, quotes, oxfordLookup, errors } =
+    await openDeck(t, ["bank (money)", "bank (river)"]);
+  const requests = () => page.evaluate((prefix) => calls.filter(url => url.startsWith(prefix)).length, proxy);
+  await respond("oxford", null, 429, { "Retry-After": "60" });
+  await next();
+  assert.equal(await requests(), 1);
+  await respond("cambridge", bank);
+  assert.deepEqual(await quotes(), ["We sat on the bank."]);
+  assert.equal(await oxfordLookup.getAttribute("href"), oxford + "bank_1");
+
+  await page.evaluate(() => {
+    const later = Date.now() + 61000;
+    Date.now = () => later;
+  });
+  await previous();
+  assert.equal(await requests(), 2);
+  await respond("oxford", oxfordBank);
+  assert.deepEqual(await quotes(), ["I called the bank."]);
   assert.deepEqual(errors, []);
 });

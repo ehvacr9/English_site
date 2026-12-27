@@ -38,7 +38,8 @@
 
 - [dictionary-examples.json](./scripts/dictionary-examples.json) 依單字卡的完整詞條名稱及官方詞條網址保存核對過的原句。新增例句時，請使用該卡對應的查詢網址，確認詞義及詞性，然後重建單字卡資料。重建後即可離線顯示。
 - 若缺少 Oxford、Cambridge 或 Longman 原句，顯示卡片時會分別查詢，每家最多一次。點選辭典名稱可開啟各家官方詞條。
-- Oxford 會依詞性和同形詞編號選取本站已核對的 Oxford Learner’s Dictionaries 詞條網址，透過 [Jina Reader API](https://jina.ai/reader/) 的免金鑰服務讀取原始 HTML。只從對應詞條的主要義項擷取例句純文字。只有搜尋入口或找不到相符詞性連結時不會送出請求。這是第三方網頁讀取服務，可能受到流量限制或原站版面變更影響。
+- Oxford 會依詞性和同形詞編號選取本站已核對的 Oxford Learner’s Dictionaries 詞條網址，透過 [CORS.dev 的免金鑰 API](https://cors.dev/docs) 讀取官方網頁。瀏覽器會核對網頁標示的正式網址、詞條編號、詞頭及詞性，只從符合義項的例句擷取純文字。只有搜尋入口或沒有對應詞性連結時不送出請求。
+- CORS.dev 是第三方網頁讀取服務。若服務限流或暫時無法使用並回傳 `Retry-After`，該頁會等到指定時間後再接受該服務的新查詢。這段期間仍可查看已收錄的原句、點選官方連結及使用其他辭典。
 - Cambridge 使用 [chenelias 的非官方 API](https://github.com/chenelias/cambridge-dictionary-api)（`https://dictionary-api.eliaschen.dev/api/dictionary/en/{word}`），Longman 直接讀取辭典詞條。兩家使用卡片的第一個查詢詞。
 - 三家皆檢查詞頭、詞性及例句是否包含該詞。遇到 `bank (money)` 和 `bank (river)` 等分開列出的義項，會核對辭典釋義或義項標題。Oxford 和 Cambridge 另比對卡片釋義標示的詞性，未指定義項提示時依兩份釋義的共用關鍵字選句。自動比對可能漏選或誤判。
 - 成功取得的原句只按辭典和完整卡名暫存於本頁，換卡時取消未完成的請求。服務逾時、跨來源讀取受限或找不到合適原句時，保留查詢連結。Oxford、Collins 與 Merriam-Webster 只顯示本機已核對的原句。
