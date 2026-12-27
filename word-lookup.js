@@ -9,7 +9,7 @@
     ["Oxford Learner's Dictionaries", "https://www.oxfordlearnersdictionaries.com/search/english/?q="],
     ["Cambridge Dictionary", "https://dictionary.cambridge.org/search/english/direct/?q="],
     ["Longman Dictionary", "https://www.ldoceonline.com/search/english/direct/?q="],
-    ["Collins Dictionary", "https://www.collinsdictionary.com/search/?dictCode=english&q="],
+    ["Collins Dictionary", "https://www.collinsdictionary.com/dictionary/english/", (text) => text.replaceAll(" ", "-")],
     ["Merriam-Webster Dictionary", "https://www.merriam-webster.com/dictionary/"]
   ];
   const links = dictionaries.map(([name]) => {
@@ -115,8 +115,10 @@
     term.textContent = original;
     // Retain case (May/may, IT/it) and normalize punctuation only for the query.
     const query = original.normalize("NFC").replace(/[’‘ʼ]/g, "'").replace(/[‐‑]/g, "-");
-    const encoded = encodeURIComponent(query).replaceAll("'", "%27");
-    links.forEach((link, index) => { link.href = dictionaries[index][1] + encoded; });
+    dictionaries.forEach(([, base, format], index) => {
+      const value = format ? format(query) : query;
+      links[index].href = base + encodeURIComponent(value).replaceAll("'", "%27");
+    });
     panel.hidden = false;
     panel.scrollTop = 0;
     position();

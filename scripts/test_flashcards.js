@@ -148,7 +148,7 @@ test("lookup preserves English text, addresses, pronunciation and existing sourc
       "https://www.oxfordlearnersdictionaries.com/search/english/?q=" + encoded,
       "https://dictionary.cambridge.org/search/english/direct/?q=" + encoded,
       "https://www.ldoceonline.com/search/english/direct/?q=" + encoded,
-      "https://www.collinsdictionary.com/search/?dictCode=english&q=" + encoded,
+      "https://www.collinsdictionary.com/dictionary/english/" + encoded,
       "https://www.merriam-webster.com/dictionary/" + encoded
     ]);
     await page.keyboard.press("Escape");
@@ -242,7 +242,10 @@ test("lookup stays within the viewport, follows moving words and closes on card 
   assert.equal(await panel.isVisible(), false);
   for (const name of ["oxford", "cambridge", "longman", "collins", "webster"]) await respond(name, null, 404);
   await page.locator("#card-word .lookup-word").click();
-  assert.match(await page.locator("#lookup-links a").last().getAttribute("href"), /\/ice%20cream$/);
+  const links = panel.getByRole("link");
+  assert.equal(await links.nth(1).getAttribute("href"), "https://dictionary.cambridge.org/search/english/direct/?q=ice%20cream");
+  assert.equal(await links.nth(3).getAttribute("href"), "https://www.collinsdictionary.com/dictionary/english/ice-cream");
+  assert.equal(await links.nth(4).getAttribute("href"), webster + "ice%20cream");
   await previous();
   assert.equal(await panel.isVisible(), false);
   assert.deepEqual(errors, []);
