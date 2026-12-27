@@ -4,53 +4,69 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#7772e8">
-  <meta name="description" content="Oxford 與 Longman 常用詞彙庫：搜尋 3,578 筆詞條與詞性，連結五家英文辭典，Longman 新增詞彙自動跳過已收錄的單字。">
+  <meta name="description" content="常用詞彙庫，可依關鍵字與字首查詢 3,578 筆詞條及詞性，連結 Oxford、Cambridge、Longman、Collins 和 Merriam-Webster。">
   <title>常用詞彙庫｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=words-2">
+  <link rel="stylesheet" href="./styles.css?v=combined-1">
   <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
-  <script src="./longman-words.js?v=words-2" defer></script>
-  <script src="./wordlist-membership.js?v=source-3000" defer></script>
-  <script src="./library.js?v=words-2" defer></script>
+  <script src="./longman-words.js?v=libraries-1" defer></script>
+  <script src="./wordlist-membership.js?v=libraries-1" defer></script>
+  <script src="./vocabulary.js?v=combined-1" defer></script>
+  <script src="./library.js?v=combined-1" defer></script>
 </head>
-<body>
+<body data-library="all">
   <a class="skip-link" href="#main">跳到主要內容</a>
   <aside class="sidebar">
     <a class="brand" href="./index.html" aria-label="Daily English 首頁"><span class="brand-icon">d<span>e.</span></span><span>Daily English<small>英語日常</small></span></a>
     <span class="nav-label">你的英語資料庫</span>
     <nav aria-label="主要導覽">
-      <a class="nav-item active" href="./index.html" aria-current="page"><span aria-hidden="true">▤</span>常用詞彙庫<span class="nav-badge">3578</span></a>
-      <a class="nav-item" href="./flashcards.html"><span aria-hidden="true">▣</span>Oxford 單字卡</a>
-      <a class="nav-item" href="./The_Oxford_3000.pdf" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span>Oxford 3000 詞表<span class="sr-only">（另開分頁）</span></a>
-      <a class="nav-item" href="./longman_3000_list.pdf" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span>Longman 3000 詞表<span class="sr-only">（另開分頁）</span></a>
+      <a class="nav-item nav-cards" href="./flashcards.html"><span aria-hidden="true">▣</span>單字卡</a>
+      <a class="nav-item nav-library active" href="./index.html" aria-current="page"><span aria-hidden="true">▤</span>常用詞彙庫</a>
+      <a class="nav-item nav-pdf" href="./The_Oxford_3000.pdf?v=words-1" target="_blank" rel="noopener noreferrer" aria-label="Oxford 3000 PDF 詞表（另開分頁）"><span aria-hidden="true">↗</span>Oxford PDF</a>
+      <a class="nav-item nav-pdf" href="./longman_3000_list.pdf" target="_blank" rel="noopener noreferrer" aria-label="Longman 3000 PDF 詞表（另開分頁）"><span aria-hidden="true">↗</span>Longman PDF</a>
     </nav>
-    <div class="sidebar-note"><span aria-hidden="true">✦</span><strong>從常用詞彙開始</strong><p>比較不同辭典的解釋、發音與用法，建立自己的英語知識庫。</p></div>
+    <div class="sidebar-note"><span aria-hidden="true">✦</span><strong>查閱五家辭典</strong><p>選擇單字下方或右側的辭典，對照發音、釋義和例句。</p></div>
   </aside>
   <div class="workspace">
-    <header class="topbar"><div class="breadcrumb">我的英語資料庫 <span>/</span> <strong>常用詞彙庫</strong></div><span class="header-label">OXFORD + LONGMAN LIBRARY</span></header>
+    <header class="topbar"><div class="breadcrumb">我的英語資料庫 <span>/</span> <strong>常用詞彙庫</strong></div><span class="header-label">VOCABULARY LIBRARY</span></header>
     <main id="main" tabindex="-1">
-      <div class="page-heading"><div><div class="eyebrow">WORDS WORTH KNOWING</div><h1>最常用詞彙庫</h1><p>Oxford 3000 加上 Longman 的未收錄單字，一次查閱五家英文辭典。</p></div><span class="entry-count">3,578 筆詞條</span></div>
-      <section class="library-panel" aria-labelledby="library-title">
-        <div class="panel-heading"><div><h2 id="library-title">詞彙一覽</h2><p>Oxford 3,000 筆＋Longman 新增 578 筆，提供詞性與五家辭典連結；可依字首與關鍵字篩選。</p></div><span class="dictionary-count">5 家英文辭典</span></div>
-        <form class="library-filters" id="filters" role="search" aria-label="搜尋詞彙">
-          <label class="search-field" for="word-search">搜尋單字<input id="word-search" type="search" placeholder="例如 ability、bank、according to" autocomplete="off" disabled></label>
+      <div class="page-heading">
+        <div><h1>常用詞彙庫</h1><p>整合 Oxford 3000 與 Longman 3000，查閱五家英文辭典。</p></div>
+        <span class="entry-count" id="list-count">3,578 筆詞條</span>
+      </div>
+      <section class="library-panel" aria-label="常用詞彙與辭典連結">
+        <form class="library-filters" id="filters" role="search" aria-label="搜尋常用詞彙">
+          <fieldset class="source-filter" id="source-filter" disabled>
+            <legend class="sr-only">詞表篩選</legend>
+            <label><input type="radio" name="source" value="all" checked><span>全部</span></label>
+            <label><input type="radio" name="source" value="oxford"><span>Oxford 3000</span></label>
+            <label><input type="radio" name="source" value="longman"><span>Longman 3000</span></label>
+          </fieldset>
+          <label class="search-field" for="word-search">搜尋單字<input id="word-search" type="search" placeholder="例如 ability、bank" autocomplete="off" disabled></label>
           <label for="initial-filter">字首分類<select id="initial-filter" disabled><option value="">全部字首</option></select></label>
           <button type="reset" id="clear-filters" disabled>清除篩選</button>
         </form>
-        <p class="table-hint" id="table-hint">紫色 ● 表示收錄於 Oxford 3000，綠色 ◆ 表示收錄於 Longman 3000。標記只代表詞表收錄，不代表特定詞義。辭典連結會另開分頁。</p>
+        <div class="library-info">
+          <span id="results-status" role="status" aria-live="polite" tabindex="-1">正在載入詞庫…</span>
+          <p id="table-hint">詞表收錄 <span class="wordlist-oxford-included">Oxford 3000</span> <span class="wordlist-longman-included">Longman 3000</span></p>
+        </div>
         <p class="library-error" id="library-error" role="alert" hidden></p>
-        <noscript><p class="library-error">請啟用 JavaScript 以使用完整詞庫、搜尋與分頁，或直接開啟 <a href="./The_Oxford_3000.pdf">Oxford 3000 PDF 詞表</a>。</p></noscript>
+        <noscript><p class="library-error">請啟用 JavaScript，或直接開啟 <a href="./The_Oxford_3000.pdf?v=words-1">Oxford 3000 PDF 詞表</a>。</p></noscript>
         <div class="table-scroll" role="region" aria-label="常用詞彙與辭典連結" aria-describedby="table-hint" tabindex="0">
           <table>
-            <caption class="sr-only">Oxford 與 Longman 詞條、詞性及五家英文辭典連結（另開分頁）</caption>
+            <caption class="sr-only">常用詞條、詞性及五家英文辭典連結（另開分頁）</caption>
             <thead><tr><th scope="col">單字</th><th scope="col">詞性</th><th scope="col">Oxford</th><th scope="col">Cambridge</th><th scope="col">Longman</th><th scope="col">Collins</th><th scope="col">Merriam-Webster</th></tr></thead>
             <tbody id="vocabulary-body"></tbody>
           </table>
         </div>
-        <div class="table-footer"><span id="results-status" role="status" aria-live="polite">正在載入詞庫…</span><div class="pagination" aria-label="詞庫分頁"><button type="button" id="previous-page" disabled>← 上一頁</button><span id="page-status"></span><button type="button" id="next-page" disabled>下一頁 →</button></div></div>
+        <div class="table-footer"><a class="back-to-search" href="#word-search">↑ 回到搜尋</a><div class="pagination" aria-label="詞庫分頁"><button type="button" id="previous-page" disabled>← 上一頁</button><span id="page-status"></span><button type="button" id="next-page" disabled>下一頁 →</button></div></div>
       </section>
-      <aside class="library-note"><h2>查閱小提醒</h2><p>共 3,578 筆詞條，每頁 50 筆，依單字字母排序。Longman 以單字比對 Oxford 查詢詞，忽略大小寫、彎／直引號及多餘空白；a、an、同形詞編號與括號註記不會造成重複新增。不合併不同拼法。已存在的單字整筆跳過，保留原有 Oxford 詞性。</p><p>可同時使用字首和關鍵字篩選。</p><p>Oxford 已核對的詞性直接連結繼續保留。Longman 新增單字也依官方資料比對可用詞性連結；尚未核對的詞性明確提供「Oxford · 搜尋其他詞性」，不猜測網址。其他辭典依單字查詢，仍需確認詞義或拼法。</p><p>各家連結與可用性由原網站維護。</p></aside>
-      <footer class="footer"><span><strong>Daily English</strong> · 常用詞彙，慢慢累積。</span><a href="./The_Oxford_3000.pdf" target="_blank" rel="noopener noreferrer">Oxford 3000 原始詞表 ↗<span class="sr-only">（另開分頁）</span></a></footer>
+      <aside class="library-note">
+        <h2>查閱小提醒</h2>
+        <p>「全部」保留 Oxford 的 3,000 筆詞條，另加入 Longman 獨有的 578 個詞頭。選擇個別詞表時，依該表的詞性和分列方式顯示。</p>
+        <p>圓點與菱形表示該拼法收錄於對應詞表。Longman 3000 依拼法整理後共有 3,160 個詞頭。辭典連結會另開分頁。</p>
+      </aside>
+      <footer class="footer"><a href="./The_Oxford_3000.pdf?v=words-1" target="_blank" rel="noopener noreferrer">Oxford 3000 PDF 詞表 ↗<span class="sr-only">（另開分頁）</span></a><a href="./longman_3000_list.pdf" target="_blank" rel="noopener noreferrer">Longman 3000 PDF 詞表 ↗<span class="sr-only">（另開分頁）</span></a></footer>
     </main>
   </div>
 </body>

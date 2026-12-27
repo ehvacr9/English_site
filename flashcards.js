@@ -1,65 +1,26 @@
 "use strict";
 
 (() => {
-  const cards = [
-    {
-      word: "a, an",
-      definition: "used before a singular countable noun when you mention it for the first time",
-      examples: ["She has a book in her bag.", "He ate an apple after lunch."],
-      speech: "a, an"
-    },
-    {
-      word: "abandon",
-      definition: "to leave someone or something, or to stop doing or using something",
-      examples: ["They had to abandon the car in the snow.", "She decided to abandon the plan."],
-      speech: "abandon"
-    },
-    {
-      word: "ability",
-      definition: "the skill or power to do something",
-      examples: ["He has the ability to explain difficult ideas.", "Her musical ability became clear at an early age."],
-      speech: "ability"
-    },
-    {
-      word: "able",
-      definition: "having the skill, knowledge, time, or opportunity to do something",
-      examples: ["Will you be able to come tomorrow?", "She is able to speak three languages."],
-      speech: "able"
-    },
-    {
-      word: "about",
-      definition: "on the subject of someone or something; approximately",
-      examples: ["We talked about our trip.", "The journey takes about an hour."],
-      speech: "about"
-    }
-  ];
-
   const $ = (id) => document.getElementById(id);
-  const oxfordWords = window.OXFORD_WORDS;
-  const oxfordLinks = window.OXFORD_LINKS;
-  const expectedWords = ["a, an", "abandon", "ability", "able", "about"];
-  const validOxfordData = Array.isArray(oxfordWords) && oxfordWords.length === 3000 && oxfordLinks &&
-    cards.every((card, index) => {
-      const entry = oxfordWords.find((word) => word.word === card.word);
-      return card.word === expectedWords[index] && entry && entry.groups.length &&
-        Array.isArray(oxfordLinks[card.word]) && oxfordLinks[card.word].length &&
-        card.examples.length > 0;
-    });
-
-  if (!validOxfordData) {
-    console.error("Oxford word or dictionary link data for the flashcard test deck is missing or incomplete.");
+  const answers = window.CARD_ANSWERS;
+  const pool = window.vocabulary?.lists.all;
+  if (!pool || !pool.every(({ word }) => answers?.[word]?.definition && Array.isArray(answers[word].examples))) {
     $("flashcard-error").textContent = "無法載入單字卡資料，請重新整理頁面或檢查網路。";
     $("flashcard-error").hidden = false;
     $("card-status").textContent = "單字卡載入失敗";
-    for (const id of ["previous-card", "replay-audio", "reveal-answer", "next-card"]) $(id).disabled = true;
+    document.querySelectorAll("button, select").forEach((control) => { control.disabled = true; });
     return;
   }
 
-  const entries = cards.map((card) => ({
-    ...card,
-    source: oxfordWords.find((entry) => entry.word === card.word),
-    oxfordLink: oxfordLinks[card.word][0].url
-  }));
+  const { dictionaryLinks, membership } = window.vocabulary;
+  const entries = [...pool];
+  function shuffle() {
+    for (let i = entries.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [entries[i], entries[j]] = [entries[j], entries[i]];
+    }
+  }
+
   const reviews = new Map();
   let currentIndex = 0;
   const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
@@ -87,19 +48,40 @@
 
   function setAnswerVisible(visible) {
     $("card-back").hidden = !visible;
+    document.querySelector(".flashcard-prompt").hidden = visible;
     $("reveal-answer").hidden = visible;
     $("review-controls").hidden = !visible;
     $("card-status").textContent = visible ? "答案面" : "單字面";
   }
 
+  function renderLinks(entry) {
+    const links = document.createDocumentFragment();
+    for (const link of dictionaryLinks(entry).flat()) {
+      const anchor = document.createElement("a");
+      anchor.href = link.url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.textContent = link.name + (link.detail ? " · " + link.detail : "") + " ↗";
+      anchor.setAttribute("aria-label", anchor.textContent + "（另開分頁）");
+      links.append(anchor);
+    }
+    $("card-links").replaceChildren(links);
+  }
+
   function render() {
-    const card = entries[currentIndex];
-    const group = card.source.groups[0];
-    $("card-word").textContent = card.word.replace(", ", " / ");
-    $("card-pos").textContent = group.pos;
-    $("card-counter").textContent = `${currentIndex + 1} / ${entries.length}`;
+    if (speechAvailable) window.speechSynthesis.cancel();
+    const entry = entries[currentIndex];
+    const card = answers[entry.word];
+    const included = membership(entry);
+    $("card-sources").textContent = [included.oxford && "Oxford 3000", included.longman && "Longman 3000"]
+      .filter(Boolean).join(" · ");
+    $("card-word").textContent = entry.word.replace(", ", " / ");
+    $("card-pos").textContent = entry.groups.map((group) => group.pos).join(" · ");
+    $("card-counter").textContent = `${currentIndex + 1} / ${entries.length.toLocaleString("zh-TW")}`;
     $("card-definition").textContent = card.definition;
-    $("oxford-link").href = card.oxfordLink;
+    $("definition-pos").textContent = card.pos || "";
+    $("examples-section").hidden = !card.examples.length;
+    renderLinks(entry);
 
     const examples = document.createDocumentFragment();
     for (const example of card.examples) {
@@ -131,13 +113,15 @@
     currentIndex = nextIndex;
     render();
     $("card-word").focus({ preventScroll: true });
+    $("flashcard").scrollIntoView({ block: "nearest" });
   }
 
-  $("play-word").addEventListener("click", () => speak(entries[currentIndex].speech));
-  $("replay-audio").addEventListener("click", () => speak(entries[currentIndex].speech));
+  $("play-word").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
+  $("replay-audio").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
   $("reveal-answer").addEventListener("click", () => {
     setAnswerVisible(true);
     $("definition-heading").focus({ preventScroll: true });
+    $("card-back").scrollIntoView({ block: "nearest" });
   });
   $("previous-card").addEventListener("click", () => moveCard(-1));
   $("next-card").addEventListener("click", () => moveCard(1));
@@ -156,11 +140,14 @@
   $("restart-session").addEventListener("click", () => {
     currentIndex = 0;
     reviews.clear();
+    shuffle();
     render();
+    $("flashcard").scrollIntoView({ block: "nearest" });
   });
   $("replay-audio").disabled = !speechAvailable;
   $("play-word").disabled = !speechAvailable;
   $("speech-accent").disabled = !speechAvailable;
   if (!speechAvailable) $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可使用卡片閱讀與翻面功能。";
+  shuffle();
   render();
 })();

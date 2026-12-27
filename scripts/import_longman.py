@@ -1,4 +1,4 @@
-"""Add Longman headwords not already represented by Oxford dictionary terms."""
+"""Build the complete Longman library using Longman's own headwords and POS."""
 
 import argparse
 import json
@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from import_oxford import ROOT, extract
+from import_oxford import ROOT
 from import_oxford_links import WordlistParser, match_links
 from select_words import extract_words
 
@@ -15,23 +15,21 @@ def normalize(term):
     return " ".join(term.lower().replace("\u2019", "'").split())
 
 
-def additions(oxford, longman):
-    existing = {normalize(term) for entry in oxford for term in entry["terms"]}
-    added = []
+def longman_entries(longman):
+    entries = []
     for entry in longman:
-        key = normalize(entry["word"])
-        if key in existing:
-            continue
-        added.append({
+        # The source lists "to" twice, once without a POS and once as "prep".
+        parts = dict.fromkeys(part.strip() for group in entry["entries"]
+                              for part in group["partOfSpeech"].split(",") if part.strip())
+        if not parts:
+            raise ValueError(f"Missing Longman part of speech: {entry['word']}")
+        entries.append({
             "word": entry["word"],
             "terms": [entry["word"]],
-            "source": "Longman",
-            "groups": [{"pos": part} for part in dict.fromkeys(
-                part.strip() for group in entry["entries"] for part in group["partOfSpeech"].split(","))],
+            "groups": [{"pos": part} for part in parts],
             "page": entry["entries"][0]["page"],
         })
-        existing.add(key)
-    return added
+    return entries
 
 
 LONGMAN_POS = {
@@ -44,7 +42,34 @@ LONGMAN_POS = {
 }
 
 
+def saved_oxford_rows():
+    """Reuse verified URLs, including those for words outside Oxford 3000."""
+    source = (ROOT / "oxford-links.js").read_text(encoding="utf-8")
+    links = json.loads(source.split("window.OXFORD_LINKS = ", 1)[1].rstrip(";\n"))
+    rows = json.loads((ROOT / "scripts" / "oxford-extra-links.json").read_text(encoding="utf-8"))
+    for group in links.values():
+        for link in group:
+            rows.append({"word": link["term"], "pos": link["pos"],
+                         "url": link["url"].removeprefix("https://www.oxfordlearnersdictionaries.com")})
+    return rows
+
+
+def apply_oxford(entries, rows):
+    # Match by spelling and POS, never by the annotated Oxford display name.
+    queries = []
+    for entry in entries:
+        groups = [{"pos": LONGMAN_POS[g["pos"]]} for g in entry["groups"] if g["pos"] in LONGMAN_POS]
+        queries.append({**entry, "groups": groups})
+    links, missing = match_links(queries, rows)
+    needs_search = {item["word"] for item in missing}
+    for entry in entries:
+        entry["oxfordLinks"] = links[entry["word"]]
+        entry["oxfordSearch"] = (entry["word"] in needs_search or
+                                 any(g["pos"] not in LONGMAN_POS for g in entry["groups"]))
+
+
 def apply_cambridge(entries, records):
+    """Use verified overrides where available. Other terms use the standard URL."""
     index = {}
     for record in records:
         key = normalize(record["word"])
@@ -60,40 +85,35 @@ def apply_cambridge(entries, records):
                 (url.query and parse_qs(url.query, keep_blank_values=True) != {"q": [record["word"]]})):
             raise ValueError(f"Unexpected Cambridge source URL: {record['url']}")
         index[key] = record
-    expected = {normalize(entry["word"]) for entry in entries}
-    if set(index) != expected:
-        raise ValueError("Cambridge records must cover exactly the added Longman words")
+    if index.keys() - {normalize(entry["word"]) for entry in entries}:
+        raise ValueError("Cambridge record outside the Longman vocabulary")
     for entry in entries:
-        record = index[normalize(entry["word"])]
-        entry["cambridge"] = {"url": record["url"], "checked": record["checked"], "status": record["status"]}
+        record = index.get(normalize(entry["word"]))
+        if record:
+            entry["cambridge"] = {"url": record["url"], "checked": record["checked"], "status": record["status"]}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--oxford-html", type=Path, required=True,
-                        help="Downloaded official Oxford wordlist HTML for verified POS links")
+    parser.add_argument("--oxford-html", type=Path,
+                        help="Optional official Oxford wordlist HTML for additional verified POS links")
     parser.add_argument("--cambridge-json", type=Path, default=ROOT / "scripts" / "cambridge-links.json",
                         help="Saved Cambridge dictionary URLs and verification dates")
     args = parser.parse_args()
-    oxford, longman = extract(), extract_words()
-    if len(longman) != 3160:
-        raise ValueError(f"Unexpected Longman headword count: {len(longman)}")
-    added = additions(oxford, longman)
-    wordlist = WordlistParser()
-    wordlist.feed(args.oxford_html.read_text(encoding="utf-8"))
-    if len(wordlist.rows) < 3000:
-        raise ValueError("Incomplete Oxford link source")
-    for entry in added:
-        parts = {part.strip() for group in entry["groups"] for part in group["pos"].split(",")}
-        supported = [LONGMAN_POS[part] for part in sorted(parts) if part in LONGMAN_POS]
-        link_entry = {**entry, "groups": [{"pos": ", ".join(supported)}]} if supported else None
-        links, missing = match_links([link_entry], wordlist.rows) if link_entry else ({entry["word"]: []}, [])
-        entry["oxfordLinks"] = links[entry["word"]]
-        entry["oxfordSearch"] = bool(missing or any(part not in LONGMAN_POS for part in parts))
-    apply_cambridge(added, json.loads(args.cambridge_json.read_text(encoding="utf-8")))
-    output = "// Generated by scripts/import_longman.py; existing Oxford terms are skipped.\n"
-    output += "window.LONGMAN_WORDS = " + json.dumps(added, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    entries = longman_entries(extract_words())
+    if len(entries) != 3160 or len({normalize(e["word"]) for e in entries}) != len(entries):
+        raise ValueError("Expected 3160 distinct Longman headwords")
+    rows = saved_oxford_rows()
+    if args.oxford_html:
+        wordlist = WordlistParser()
+        wordlist.feed(args.oxford_html.read_text(encoding="utf-8"))
+        if len(wordlist.rows) < 3000:
+            raise ValueError("Incomplete Oxford link source")
+        rows.extend(wordlist.rows)
+    apply_oxford(entries, rows)
+    apply_cambridge(entries, json.loads(args.cambridge_json.read_text(encoding="utf-8")))
+    output = "// Generated by scripts/import_longman.py from longman_3000_list.pdf.\n"
+    output += "window.LONGMAN_WORDS = " + json.dumps(entries, ensure_ascii=False, separators=(",", ":")) + ";\n"
     (ROOT / "longman-words.js").write_text(output, encoding="utf-8")
-    print(f"Longman: {len(longman)} unique headwords; skipped {len(longman) - len(added)}; added {len(added)}; total rows {len(oxford) + len(added)}.")
-    print(f"Verified Oxford links for {sum(bool(entry['oxfordLinks']) for entry in added)} added entries; "
-          f"{sum(entry['oxfordSearch'] for entry in added)} entries also require an explicitly labelled search link.")
+    print(f"Longman: {len(entries)} headwords, {sum(len(e['oxfordLinks']) for e in entries)} Oxford links, "
+          f"{sum(e['oxfordSearch'] for e in entries)} entries with a search option.")

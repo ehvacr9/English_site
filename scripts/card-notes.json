@@ -1,0 +1,1627 @@
+{
+  "a, an": {
+    "definition": "used before a singular countable noun when you mention it for the first time",
+    "examples": [
+      "She has a book in her bag.",
+      "He ate an apple after lunch."
+    ]
+  },
+  "abandon": {
+    "definition": "to leave someone or something, or to stop doing or using something",
+    "examples": [
+      "They had to abandon the car in the snow.",
+      "She decided to abandon the plan."
+    ]
+  },
+  "ability": {
+    "definition": "the skill or power to do something",
+    "examples": [
+      "He has the ability to explain difficult ideas.",
+      "Her musical ability became clear at an early age."
+    ]
+  },
+  "able": {
+    "definition": "having the skill, knowledge, time, or opportunity to do something",
+    "examples": [
+      "Will you be able to come tomorrow?",
+      "She is able to speak three languages."
+    ]
+  },
+  "about": {
+    "definition": "on the subject of someone or something, or approximately",
+    "examples": [
+      "We talked about our trip.",
+      "The journey takes about an hour."
+    ]
+  },
+  "according to": {
+    "definition": "as stated by a person or source",
+    "examples": [
+      "According to the map, the station is nearby."
+    ]
+  },
+  "against": {
+    "definition": "in opposition to someone or something",
+    "examples": [
+      "We voted against the plan."
+    ]
+  },
+  "ah": {
+    "definition": "a sound showing that you have just understood something",
+    "examples": [
+      "Ah, now I see what you mean!"
+    ]
+  },
+  "although": {
+    "definition": "introduces a fact that makes the rest of a statement surprising",
+    "examples": [
+      "Although it was cold, we went swimming."
+    ]
+  },
+  "among": {
+    "definition": "in or surrounded by a group",
+    "examples": [
+      "I found my keys among the books."
+    ]
+  },
+  "and": {
+    "definition": "joins words or ideas together",
+    "examples": [
+      "We bought bread and milk."
+    ]
+  },
+  "another": {
+    "definition": "one more, or a different one",
+    "examples": [
+      "Would you like another cup?"
+    ]
+  },
+  "anybody": {
+    "definition": "any person at all",
+    "examples": [
+      "Can anybody help?"
+    ]
+  },
+  "any more": {
+    "definition": "now, especially when something has stopped happening",
+    "examples": [
+      "I don't live there any more."
+    ]
+  },
+  "anyone": {
+    "definition": "any person at all",
+    "examples": [
+      "Did anyone call?"
+    ]
+  },
+  "anything": {
+    "definition": "any thing, event or action",
+    "examples": [
+      "Is there anything I can do?"
+    ]
+  },
+  "app": {
+    "definition": "a program designed for a particular task on a phone or computer",
+    "examples": [
+      "This app tracks my runs."
+    ]
+  },
+  "associated": {
+    "definition": "connected with something",
+    "examples": [
+      "We discussed the costs associated with moving."
+    ]
+  },
+  "at": {
+    "definition": "indicates a particular place or time",
+    "examples": [
+      "Meet me at the station."
+    ]
+  },
+  "because": {
+    "definition": "introduces the reason for something",
+    "examples": [
+      "I left early because I was tired."
+    ]
+  },
+  "born": {
+    "definition": "brought into the world at birth",
+    "examples": [
+      "She was born in May."
+    ]
+  },
+  "both": {
+    "definition": "the two people or things together",
+    "examples": [
+      "Both doors were open."
+    ]
+  },
+  "but": {
+    "definition": "introduces a contrast",
+    "examples": [
+      "The bag is small but heavy."
+    ]
+  },
+  "bye": {
+    "definition": "a short way of saying goodbye",
+    "examples": [
+      "Bye, see you tomorrow!"
+    ]
+  },
+  "can1": {
+    "definition": "to be able to do something",
+    "examples": [
+      "I can swim."
+    ]
+  },
+  "cannot": {
+    "definition": "to be unable to do something",
+    "examples": [
+      "I cannot find my glasses."
+    ]
+  },
+  "could": {
+    "definition": "was able to, or might be able to",
+    "examples": [
+      "She could read at four."
+    ]
+  },
+  "despite": {
+    "definition": "even though something happened or was true",
+    "examples": [
+      "Despite the rain, we finished the race."
+    ]
+  },
+  "during": {
+    "definition": "at some time within a period",
+    "examples": [
+      "My phone rang during dinner."
+    ]
+  },
+  "else": {
+    "definition": "in addition or instead",
+    "examples": [
+      "What else do we need?"
+    ]
+  },
+  "every": {
+    "definition": "each member of a group without exception",
+    "examples": [
+      "Every seat was taken."
+    ]
+  },
+  "everybody": {
+    "definition": "all the people in a group",
+    "examples": [
+      "Everybody knows the song."
+    ]
+  },
+  "everyone": {
+    "definition": "all the people being discussed",
+    "examples": [
+      "Everyone arrived on time."
+    ]
+  },
+  "everything": {
+    "definition": "all things",
+    "examples": [
+      "Everything is ready."
+    ]
+  },
+  "except": {
+    "definition": "leaving someone or something out",
+    "examples": [
+      "We open every day except Monday."
+    ]
+  },
+  "fellow": {
+    "definition": "sharing an activity, role or situation with someone",
+    "examples": [
+      "She waved to her fellow passengers."
+    ]
+  },
+  "for": {
+    "definition": "shows the intended use or recipient",
+    "examples": [
+      "This gift is for you."
+    ]
+  },
+  "from": {
+    "definition": "shows where something starts or comes from",
+    "examples": [
+      "The train came from London."
+    ]
+  },
+  "goods": {
+    "definition": "things made or offered for sale",
+    "examples": [
+      "The shop sells household goods."
+    ]
+  },
+  "have to": {
+    "definition": "to need to do something",
+    "examples": [
+      "We have to leave now."
+    ]
+  },
+  "he": {
+    "definition": "refers to a male person as the subject",
+    "examples": [
+      "My brother says he is coming."
+    ]
+  },
+  "her": {
+    "definition": "refers to a female person as the object or owner",
+    "examples": [
+      "I gave her a ticket."
+    ]
+  },
+  "hers": {
+    "definition": "belonging to her",
+    "examples": [
+      "That coat is hers."
+    ]
+  },
+  "herself": {
+    "definition": "refers back to a female subject",
+    "examples": [
+      "She made herself a sandwich."
+    ]
+  },
+  "hey": {
+    "definition": "a call to get someone's attention",
+    "examples": [
+      "Hey, look at this!"
+    ]
+  },
+  "hi": {
+    "definition": "an informal greeting",
+    "examples": [
+      "Hi, how are you?"
+    ]
+  },
+  "him": {
+    "definition": "refers to a male person as the object",
+    "examples": [
+      "I gave him my number."
+    ]
+  },
+  "himself": {
+    "definition": "refers back to a male subject",
+    "examples": [
+      "He taught himself to cook."
+    ]
+  },
+  "his": {
+    "definition": "belonging to him",
+    "examples": [
+      "That is his coat."
+    ]
+  },
+  "how": {
+    "definition": "asks about the way something happens",
+    "examples": [
+      "How did you get here?"
+    ]
+  },
+  "I": {
+    "definition": "the person speaking or writing, as the subject",
+    "examples": [
+      "I love music."
+    ]
+  },
+  "if": {
+    "definition": "introduces a condition",
+    "examples": [
+      "Call me if you need help."
+    ]
+  },
+  "including": {
+    "definition": "having someone or something as part of a group",
+    "examples": [
+      "Six people came, including Jo."
+    ]
+  },
+  "into": {
+    "definition": "toward the inside of something",
+    "examples": [
+      "She walked into the room."
+    ]
+  },
+  "it": {
+    "definition": "refers to a thing or situation already mentioned",
+    "examples": [
+      "I saw the bus and ran after it."
+    ]
+  },
+  "its": {
+    "definition": "belonging to a thing or animal",
+    "examples": [
+      "The cat lifted its head."
+    ]
+  },
+  "itself": {
+    "definition": "refers back to a thing or animal as the subject",
+    "examples": [
+      "The door closed by itself."
+    ]
+  },
+  "jeans": {
+    "definition": "trousers made of denim",
+    "examples": [
+      "I wore jeans and a T-shirt."
+    ]
+  },
+  "like (similar)": {
+    "definition": "similar to someone or something",
+    "examples": [
+      "She sings like her mother."
+    ]
+  },
+  "lot": {
+    "definition": "a large number or amount",
+    "examples": [
+      "We have a lot of time."
+    ]
+  },
+  "many": {
+    "definition": "a large number of people or things",
+    "examples": [
+      "Many trees grow here."
+    ]
+  },
+  "may": {
+    "definition": "shows that something is possible",
+    "examples": [
+      "It may rain tonight."
+    ]
+  },
+  "me": {
+    "definition": "the speaker or writer as the object",
+    "examples": [
+      "Please call me."
+    ]
+  },
+  "media": {
+    "definition": "ways of sharing news and information with the public",
+    "examples": [
+      "The story appeared in the local media."
+    ]
+  },
+  "might": {
+    "definition": "shows a possibility",
+    "examples": [
+      "We might go for a walk."
+    ]
+  },
+  "mine (belongs to me)": {
+    "definition": "belonging to the speaker",
+    "examples": [
+      "That bicycle is mine."
+    ]
+  },
+  "must": {
+    "definition": "to be required to do something",
+    "examples": [
+      "You must wear a helmet."
+    ]
+  },
+  "my": {
+    "definition": "belonging to the speaker",
+    "examples": [
+      "This is my desk."
+    ]
+  },
+  "myself": {
+    "definition": "refers back to the speaker as the subject",
+    "examples": [
+      "I made myself some tea."
+    ]
+  },
+  "neither": {
+    "definition": "not one and not the other",
+    "examples": [
+      "Neither answer was correct."
+    ]
+  },
+  "next to": {
+    "definition": "beside someone or something",
+    "examples": [
+      "I sat next to Sam."
+    ]
+  },
+  "no": {
+    "definition": "not any",
+    "examples": [
+      "There is no sugar left."
+    ]
+  },
+  "no one": {
+    "definition": "not a single person",
+    "examples": [
+      "No one answered."
+    ]
+  },
+  "nobody": {
+    "definition": "not a single person",
+    "examples": [
+      "Nobody came."
+    ]
+  },
+  "none": {
+    "definition": "not one or not any",
+    "examples": [
+      "None of the keys worked."
+    ]
+  },
+  "nor": {
+    "definition": "adds another negative idea",
+    "examples": [
+      "She neither smiled nor spoke."
+    ]
+  },
+  "nothing": {
+    "definition": "not a single thing",
+    "examples": [
+      "Nothing has changed."
+    ]
+  },
+  "of": {
+    "definition": "shows a relationship between things, such as a part and a whole",
+    "examples": [
+      "I ate a piece of cake."
+    ]
+  },
+  "oh": {
+    "definition": "a sound expressing surprise or a sudden thought",
+    "examples": [
+      "Oh, I forgot my keys!"
+    ]
+  },
+  "onto": {
+    "definition": "moving to a position on a surface",
+    "examples": [
+      "The cat jumped onto the sofa."
+    ]
+  },
+  "or": {
+    "definition": "introduces an alternative",
+    "examples": [
+      "Would you like tea or coffee?"
+    ]
+  },
+  "ought": {
+    "definition": "used with to to say what is right or advisable",
+    "examples": [
+      "We ought to call home."
+    ]
+  },
+  "our": {
+    "definition": "belonging to the speaker and others",
+    "examples": [
+      "Our bus is here."
+    ]
+  },
+  "ours": {
+    "definition": "belonging to us",
+    "examples": [
+      "The blue car is ours."
+    ]
+  },
+  "ourselves": {
+    "definition": "refers back to a group that includes the speaker",
+    "examples": [
+      "We introduced ourselves."
+    ]
+  },
+  "per": {
+    "definition": "for each",
+    "examples": [
+      "Tickets cost ten dollars per person."
+    ]
+  },
+  "per cent": {
+    "definition": "out of every hundred",
+    "examples": [
+      "Fifty per cent is half."
+    ]
+  },
+  "plenty": {
+    "definition": "as much as needed or more",
+    "examples": [
+      "There is plenty of room."
+    ]
+  },
+  "several": {
+    "definition": "more than two but not many",
+    "examples": [
+      "I tried several times."
+    ]
+  },
+  "shall": {
+    "definition": "used to make a suggestion or offer with I or we",
+    "examples": [
+      "Shall we go?"
+    ]
+  },
+  "she": {
+    "definition": "refers to a female person as the subject",
+    "examples": [
+      "My sister says she is busy."
+    ]
+  },
+  "should": {
+    "definition": "used to give advice or describe what is expected",
+    "examples": [
+      "You should take a break."
+    ]
+  },
+  "since": {
+    "definition": "from a point in the past until a later time",
+    "examples": [
+      "We have lived here since May."
+    ]
+  },
+  "smartphone": {
+    "definition": "a mobile phone with internet access and apps",
+    "examples": [
+      "I took a photo with my smartphone."
+    ]
+  },
+  "some": {
+    "definition": "an unspecified amount or number",
+    "examples": [
+      "Would you like some coffee?"
+    ]
+  },
+  "somebody": {
+    "definition": "a person whose identity is unknown or unstated",
+    "examples": [
+      "Somebody left a note."
+    ]
+  },
+  "someone": {
+    "definition": "a person whose identity is unknown or unstated",
+    "examples": [
+      "Someone is at the door."
+    ]
+  },
+  "something": {
+    "definition": "a thing that is not specified",
+    "examples": [
+      "I heard something outside."
+    ]
+  },
+  "such": {
+    "definition": "of the kind just mentioned",
+    "examples": [
+      "We rarely see such birds here."
+    ]
+  },
+  "than": {
+    "definition": "introduces the second part of a comparison",
+    "examples": [
+      "She is taller than me."
+    ]
+  },
+  "that": {
+    "definition": "points to a particular person or thing",
+    "examples": [
+      "I like that song."
+    ]
+  },
+  "the": {
+    "definition": "identifies a particular person or thing",
+    "examples": [
+      "Please close the door."
+    ]
+  },
+  "their": {
+    "definition": "belonging to them",
+    "examples": [
+      "The children packed their bags."
+    ]
+  },
+  "theirs": {
+    "definition": "belonging to them",
+    "examples": [
+      "The garden is theirs."
+    ]
+  },
+  "them": {
+    "definition": "refers to people or things as the object",
+    "examples": [
+      "I saw them yesterday."
+    ]
+  },
+  "themselves": {
+    "definition": "refers back to the people or things that are the subject",
+    "examples": [
+      "They made themselves lunch."
+    ]
+  },
+  "they": {
+    "definition": "refers to people or things as the subject",
+    "examples": [
+      "They arrived early."
+    ]
+  },
+  "this": {
+    "definition": "points to a nearby person or thing",
+    "examples": [
+      "This chair is comfortable."
+    ]
+  },
+  "till": {
+    "definition": "up to a particular time",
+    "examples": [
+      "Wait till Friday."
+    ]
+  },
+  "to": {
+    "definition": "indicates a destination or direction",
+    "examples": [
+      "We walked to school."
+    ]
+  },
+  "towards": {
+    "definition": "in the direction of something",
+    "examples": [
+      "She moved towards the window."
+    ]
+  },
+  "trousers": {
+    "definition": "clothing that covers the lower body with a separate part for each leg",
+    "examples": [
+      "He wore black trousers."
+    ]
+  },
+  "unless": {
+    "definition": "except if",
+    "examples": [
+      "We will walk unless it rains."
+    ]
+  },
+  "unlike": {
+    "definition": "different from",
+    "examples": [
+      "Unlike my sister, I enjoy running."
+    ]
+  },
+  "until": {
+    "definition": "up to a particular time or event",
+    "examples": [
+      "I stayed until noon."
+    ]
+  },
+  "upon": {
+    "definition": "on, especially in formal writing",
+    "examples": [
+      "The castle stood upon a hill."
+    ]
+  },
+  "us": {
+    "definition": "the speaker and others as the object",
+    "examples": [
+      "Come with us."
+    ]
+  },
+  "used to": {
+    "definition": "describes a past habit or situation that has changed",
+    "examples": [
+      "I used to live nearby."
+    ]
+  },
+  "via": {
+    "definition": "by way of a place or method",
+    "examples": [
+      "We flew to Rome via Paris."
+    ]
+  },
+  "we": {
+    "definition": "the speaker and one or more others as the subject",
+    "examples": [
+      "We play tennis together."
+    ]
+  },
+  "what": {
+    "definition": "asks for information about something",
+    "examples": [
+      "What is your name?"
+    ]
+  },
+  "whatever": {
+    "definition": "anything that, or no matter what",
+    "examples": [
+      "Choose whatever you like."
+    ]
+  },
+  "when": {
+    "definition": "asks about or identifies a time",
+    "examples": [
+      "When does the train leave?"
+    ]
+  },
+  "whenever": {
+    "definition": "at any time that",
+    "examples": [
+      "Visit whenever you like."
+    ]
+  },
+  "where": {
+    "definition": "asks about or identifies a place",
+    "examples": [
+      "Where is my bag?"
+    ]
+  },
+  "whereas": {
+    "definition": "introduces a contrast between two facts",
+    "examples": [
+      "I prefer tea, whereas he likes coffee."
+    ]
+  },
+  "wherever": {
+    "definition": "in any place that",
+    "examples": [
+      "Sit wherever you like."
+    ]
+  },
+  "whether": {
+    "definition": "introduces an uncertainty or a choice",
+    "examples": [
+      "I wonder whether the shop is open."
+    ]
+  },
+  "which": {
+    "definition": "asks for a choice from a particular set",
+    "examples": [
+      "Which bag is yours?"
+    ]
+  },
+  "who": {
+    "definition": "asks about a person's identity",
+    "examples": [
+      "Who is calling?"
+    ]
+  },
+  "whom": {
+    "definition": "refers to a person as the object of a verb or preposition",
+    "examples": [
+      "To whom should I send it?"
+    ]
+  },
+  "whose": {
+    "definition": "asks who owns something",
+    "examples": [
+      "Whose keys are these?"
+    ]
+  },
+  "why": {
+    "definition": "asks for a reason",
+    "examples": [
+      "Why did you leave?"
+    ]
+  },
+  "with": {
+    "definition": "together with another person or thing",
+    "examples": [
+      "I went with a friend."
+    ]
+  },
+  "within": {
+    "definition": "inside a place, period or limit",
+    "examples": [
+      "We arrived within an hour."
+    ]
+  },
+  "without": {
+    "definition": "in the absence of someone or something",
+    "examples": [
+      "I drink tea without milk."
+    ]
+  },
+  "would": {
+    "definition": "describes an imagined result or makes a polite request",
+    "examples": [
+      "Would you like some water?"
+    ]
+  },
+  "wow": {
+    "definition": "expresses surprise or admiration",
+    "examples": [
+      "Wow, what a view!"
+    ]
+  },
+  "yeah": {
+    "definition": "an informal way to say yes",
+    "examples": [
+      "Yeah, I agree."
+    ]
+  },
+  "yes": {
+    "definition": "expresses agreement or a positive answer",
+    "examples": [
+      "Yes, I can help."
+    ]
+  },
+  "you": {
+    "definition": "the person or people being addressed",
+    "examples": [
+      "Can you hear me?"
+    ]
+  },
+  "your": {
+    "definition": "belonging to the person being addressed",
+    "examples": [
+      "Is this your pen?"
+    ]
+  },
+  "yours": {
+    "definition": "belonging to the person being addressed",
+    "examples": [
+      "Is this book yours?"
+    ]
+  },
+  "yourself": {
+    "definition": "refers back to the person being addressed",
+    "examples": [
+      "Help yourself to some fruit."
+    ]
+  },
+  "beside": {
+    "definition": "at the side of someone or something",
+    "examples": [
+      "She sat beside me."
+    ]
+  },
+  "boiling": {
+    "definition": "extremely hot",
+    "examples": [
+      "It is boiling in here."
+    ]
+  },
+  "concerning": {
+    "definition": "about a subject",
+    "examples": [
+      "She called concerning the meeting."
+    ]
+  },
+  "each other": {
+    "definition": "each person in relation to the other",
+    "examples": [
+      "They helped each other."
+    ]
+  },
+  "good morning": {
+    "definition": "a greeting used early in the day",
+    "examples": [
+      "Good morning, everyone!"
+    ]
+  },
+  "good night": {
+    "definition": "said when leaving at night or going to bed",
+    "examples": [
+      "Good night, sleep well."
+    ]
+  },
+  "gosh": {
+    "definition": "expresses mild surprise",
+    "examples": [
+      "Gosh, it is late!"
+    ]
+  },
+  "no way": {
+    "definition": "expresses strong refusal or disbelief",
+    "examples": [
+      "No way, I just saw him!"
+    ]
+  },
+  "nope": {
+    "definition": "an informal way to say no",
+    "examples": [
+      "Nope, I haven't seen it."
+    ]
+  },
+  "one another": {
+    "definition": "each person in relation to the others",
+    "examples": [
+      "We learned from one another."
+    ]
+  },
+  "ought to": {
+    "definition": "should, especially when giving advice",
+    "examples": [
+      "You ought to get some rest."
+    ]
+  },
+  "pardon": {
+    "definition": "used to ask someone to repeat something",
+    "examples": [
+      "Pardon, could you say that again?"
+    ]
+  },
+  "proposed": {
+    "definition": "suggested for consideration",
+    "examples": [
+      "We discussed the proposed changes."
+    ]
+  },
+  "provided": {
+    "definition": "on the condition that",
+    "examples": [
+      "You can borrow it provided you return it."
+    ]
+  },
+  "providing": {
+    "definition": "on the condition that",
+    "examples": [
+      "We can go providing the weather stays fine."
+    ]
+  },
+  "whatsoever": {
+    "definition": "used to emphasize a negative statement",
+    "examples": [
+      "I have no doubt whatsoever."
+    ]
+  },
+  "whoever": {
+    "definition": "any person who",
+    "examples": [
+      "Whoever finishes first wins."
+    ]
+  },
+  "yep": {
+    "definition": "an informal way to say yes",
+    "examples": [
+      "Yep, that's right."
+    ]
+  },
+  "bank (money)": {
+    "definition": "an organization that keeps and lends money",
+    "examples": [
+      "I put my savings in the bank."
+    ]
+  },
+  "bank (river)": {
+    "definition": "the land along the side of a river",
+    "examples": [
+      "We sat on the river bank."
+    ]
+  },
+  "bear (deal with)": {
+    "definition": "to accept or endure something difficult",
+    "examples": [
+      "I cannot bear the heat."
+    ]
+  },
+  "bear (animal)": {
+    "definition": "a large, strong wild animal with thick fur",
+    "examples": [
+      "A bear crossed the trail."
+    ]
+  },
+  "CD": {
+    "definition": "a small disc used to store music or other digital information",
+    "examples": [
+      "I put the CD in the player."
+    ]
+  },
+  "do1": {
+    "definition": "to perform an action or task",
+    "examples": [
+      "What did you do today?"
+    ]
+  },
+  "last1 (final)": {
+    "definition": "coming after all the others",
+    "examples": [
+      "I took the last train home."
+    ]
+  },
+  "lie1": {
+    "definition": "to rest in a flat position",
+    "examples": [
+      "I need to lie down."
+    ]
+  },
+  "lie2 (tell a lie)": {
+    "definition": "to say something you know is untrue",
+    "examples": [
+      "Please do not lie to me."
+    ]
+  },
+  "light (from the sun/a lamp)": {
+    "definition": "what lets you see things, coming from the sun or a lamp",
+    "examples": [
+      "Light came through the curtains."
+    ]
+  },
+  "light (not heavy)": {
+    "definition": "easy to lift because it weighs little",
+    "examples": [
+      "The bag is light."
+    ]
+  },
+  "like (find sb/sth pleasant)": {
+    "definition": "to enjoy something or find someone pleasant",
+    "examples": [
+      "I like this song."
+    ]
+  },
+  "match (contest/correspond)": {
+    "definition": "a contest between players or teams",
+    "examples": [
+      "We won the match."
+    ]
+  },
+  "race (people)": {
+    "definition": "a group of people often identified by shared ancestry or physical characteristics",
+    "examples": [
+      "People of every race are welcome."
+    ]
+  },
+  "rest (sleep/relax)": {
+    "definition": "a time spent relaxing or sleeping",
+    "examples": [
+      "You need a rest."
+    ]
+  },
+  "ring1": {
+    "definition": "a small circle of metal worn on a finger",
+    "examples": [
+      "She wears a silver ring."
+    ]
+  },
+  "ring2": {
+    "definition": "to make a clear sound like a bell",
+    "examples": [
+      "I heard the phone ring."
+    ]
+  },
+  "rock (music)": {
+    "definition": "a style of popular music often played with electric guitars and drums",
+    "examples": [
+      "She plays in a rock band."
+    ]
+  },
+  "tear1": {
+    "definition": "to pull something apart or make a hole in it",
+    "examples": [
+      "Be careful not to tear the paper."
+    ]
+  },
+  "tear2": {
+    "definition": "a drop of liquid from the eye",
+    "examples": [
+      "A tear ran down his cheek."
+    ]
+  },
+  "used1": {
+    "definition": "familiar with something because you have experienced it often",
+    "examples": [
+      "I'm used to getting up early."
+    ]
+  },
+  "used2": {
+    "definition": "owned or used by someone before",
+    "examples": [
+      "We bought a used car."
+    ]
+  },
+  "north": {
+    "definition": "the direction on a map that usually points up, opposite south",
+    "examples": [
+      "Our train headed north."
+    ]
+  },
+  "south": {
+    "definition": "the direction opposite north",
+    "examples": [
+      "The wind came from the south."
+    ]
+  },
+  "northern": {
+    "definition": "in or from the north",
+    "examples": [
+      "We visited northern Italy."
+    ]
+  },
+  "southern": {
+    "definition": "in or from the south",
+    "examples": [
+      "They live on the southern coast."
+    ]
+  },
+  "above": {
+    "definition": "in a higher position than something",
+    "examples": [
+      "The lamp hangs above the table."
+    ]
+  },
+  "address": {
+    "definition": "the details of where someone lives or works",
+    "examples": [
+      "What is your new address?"
+    ]
+  },
+  "all": {
+    "definition": "the whole amount or every member of a group",
+    "examples": [
+      "All the windows were open."
+    ]
+  },
+  "be": {
+    "definition": "to exist or have a particular quality",
+    "examples": [
+      "Try to be patient."
+    ]
+  },
+  "break": {
+    "definition": "to damage something so it comes apart or stops working",
+    "examples": [
+      "Don't break the glass."
+    ]
+  },
+  "by": {
+    "definition": "next to or near",
+    "examples": [
+      "The chair is by the door."
+    ]
+  },
+  "in": {
+    "definition": "inside a place or container",
+    "examples": [
+      "The keys are in my pocket."
+    ]
+  },
+  "off": {
+    "definition": "away from a surface or position",
+    "examples": [
+      "He jumped off the step."
+    ]
+  },
+  "on": {
+    "definition": "touching and supported by a surface",
+    "examples": [
+      "The cup is on the table."
+    ]
+  },
+  "under": {
+    "definition": "below something",
+    "examples": [
+      "The dog is under the table."
+    ]
+  },
+  "will": {
+    "definition": "used to talk about the future",
+    "examples": [
+      "I will see you tomorrow."
+    ]
+  },
+  "billion": {
+    "definition": "the number 1,000,000,000",
+    "examples": [
+      "The project cost a billion dollars."
+    ]
+  },
+  "million": {
+    "definition": "the number 1,000,000",
+    "examples": [
+      "The city has a million residents."
+    ]
+  },
+  "first": {
+    "definition": "coming before all the others",
+    "examples": [
+      "She won first prize."
+    ]
+  },
+  "second1 (unit of time)": {
+    "definition": "one of the sixty equal parts of a minute",
+    "examples": [
+      "Wait a second."
+    ]
+  },
+  "one": {
+    "definition": "the number 1",
+    "examples": [
+      "I have one sister."
+    ]
+  },
+  "two": {
+    "definition": "the number 2",
+    "examples": [
+      "I need two tickets."
+    ]
+  },
+  "good": {
+    "definition": "of a high standard or quality",
+    "examples": [
+      "That was a good film."
+    ]
+  },
+  "great": {
+    "definition": "very large or important",
+    "examples": [
+      "They made great progress."
+    ]
+  },
+  "well": {
+    "definition": "in a satisfactory or successful way",
+    "examples": [
+      "She sings well."
+    ]
+  },
+  "bad": {
+    "definition": "unpleasant or of poor quality",
+    "examples": [
+      "We had bad weather."
+    ]
+  },
+  "book": {
+    "definition": "a set of written or printed pages joined together",
+    "examples": [
+      "I borrowed a book."
+    ]
+  },
+  "apple": {
+    "definition": "a round fruit with red, yellow or green skin",
+    "examples": [
+      "I ate an apple."
+    ]
+  },
+  "map": {
+    "definition": "a drawing showing where places are",
+    "examples": [
+      "We found the lake on the map."
+    ]
+  },
+  "phone": {
+    "definition": "a device for talking to people who are far away",
+    "examples": [
+      "My phone rang."
+    ]
+  },
+  "computer": {
+    "definition": "an electronic device that processes and stores information",
+    "examples": [
+      "I saved the file on my computer."
+    ]
+  },
+  "water": {
+    "definition": "the clear liquid that we drink and that fills rivers and seas",
+    "examples": [
+      "Please bring me some water."
+    ]
+  },
+  "dog": {
+    "definition": "an animal often kept as a pet that can bark",
+    "examples": [
+      "Our dog loves to run."
+    ]
+  },
+  "cat": {
+    "definition": "a small furry animal often kept as a pet",
+    "examples": [
+      "The cat fell asleep."
+    ]
+  },
+  "zone": {
+    "definition": "an area with a particular feature or purpose",
+    "examples": [
+      "This street is in a school zone."
+    ]
+  },
+  "absence": {
+    "definition": "the fact of being away or not present",
+    "examples": [
+      "We noticed her absence at lunch."
+    ]
+  },
+  "abuse": {
+    "definition": "cruel treatment or harmful use of something",
+    "examples": [
+      "The report describes an abuse of power."
+    ]
+  },
+  "academic": {
+    "definition": "relating to education, study or research",
+    "examples": [
+      "The academic year starts in September."
+    ]
+  },
+  "online": {
+    "definition": "connected to or available through the internet",
+    "examples": [
+      "We booked the tickets online."
+    ]
+  },
+  "mobile": {
+    "definition": "able to move or be moved easily",
+    "examples": [
+      "A mobile library visits the village."
+    ]
+  },
+  "website": {
+    "definition": "a set of related pages that you can visit on the internet",
+    "examples": [
+      "The museum lists its hours on its website."
+    ]
+  },
+  "email": {
+    "definition": "a message sent electronically over a network",
+    "examples": [
+      "I sent an email to my teacher."
+    ]
+  },
+  "internet": {
+    "definition": "the worldwide system that connects computer networks",
+    "examples": [
+      "The hotel offers free internet access."
+    ]
+  },
+  "download": {
+    "definition": "to copy data from another computer onto your device",
+    "examples": [
+      "I need to download the file."
+    ]
+  },
+  "gay": {
+    "definition": "attracted to people of the same gender",
+    "examples": [
+      "The film tells the story of a gay couple."
+    ]
+  },
+  "mum": {
+    "definition": "an informal word for mother, especially in British English",
+    "examples": [
+      "My mum loves gardening."
+    ]
+  },
+  "dad": {
+    "definition": "an informal word for father",
+    "examples": [
+      "I went fishing with my dad."
+    ]
+  },
+  "club": {
+    "definition": "a group of people who meet because they share an interest",
+    "examples": [
+      "She joined the chess club."
+    ]
+  },
+  "planet": {
+    "definition": "a large, nearly round object such as Earth that travels around a star",
+    "examples": [
+      "Mars is the fourth planet from the Sun."
+    ]
+  },
+  "bacteria": {
+    "definition": "very small living things made of a single cell",
+    "examples": [
+      "Some bacteria help turn milk into yogurt."
+    ]
+  },
+  "euro": {
+    "definition": "a unit of money used in many European countries",
+    "examples": [
+      "The postcard cost one euro."
+    ]
+  },
+  "gas": {
+    "definition": "a substance like air that spreads out to fill its container",
+    "examples": [
+      "Helium is a gas."
+    ]
+  },
+  "relationship": {
+    "definition": "the way two people or things are connected",
+    "examples": [
+      "They have a good working relationship."
+    ]
+  },
+  "silver": {
+    "definition": "a shiny white metal often used in jewellery",
+    "examples": [
+      "The necklace is made of silver."
+    ]
+  },
+  "virus": {
+    "definition": "a tiny infectious agent that can reproduce only inside living cells",
+    "examples": [
+      "A virus can cause a cold."
+    ]
+  },
+  "credit card": {
+    "definition": "a card for buying things now and paying for them later",
+    "examples": [
+      "Can I pay by credit card?"
+    ]
+  },
+  "gene": {
+    "definition": "a unit of information inherited from a parent that can affect a characteristic",
+    "examples": [
+      "They studied a gene linked to eye colour."
+    ]
+  },
+  "settlement": {
+    "definition": "a place where people have built homes and formed a community",
+    "examples": [
+      "The village began as a fishing settlement."
+    ]
+  },
+  "university": {
+    "definition": "a place where people study for degrees and do research",
+    "examples": [
+      "She studies history at university."
+    ]
+  },
+  "even": {
+    "definition": "used to emphasize something surprising",
+    "examples": [
+      "Even the youngest child finished the puzzle."
+    ]
+  },
+  "credit": {
+    "definition": "praise for doing something well",
+    "examples": [
+      "The team deserves credit for its work."
+    ]
+  },
+  "cow": {
+    "definition": "a female animal of the kind kept for milk or meat",
+    "examples": [
+      "A cow stood by the gate."
+    ]
+  },
+  "maintain": {
+    "definition": "to keep something in good condition",
+    "examples": [
+      "They maintain the garden together."
+    ]
+  },
+  "keep": {
+    "definition": "to continue to have something",
+    "examples": [
+      "You can keep the book."
+    ]
+  },
+  "hold": {
+    "definition": "to carry or support something in your hands",
+    "examples": [
+      "Can you hold this bag?"
+    ]
+  },
+  "knock": {
+    "definition": "to hit a surface to make a sound",
+    "examples": [
+      "Please knock before you enter."
+    ]
+  },
+  "push": {
+    "definition": "to use force to move something away from you",
+    "examples": [
+      "Push the door to open it."
+    ]
+  },
+  "range": {
+    "definition": "a variety of things of the same general kind",
+    "examples": [
+      "This shop sells a wide range of teas."
+    ]
+  },
+  "table": {
+    "definition": "a piece of furniture with a flat top and one or more legs",
+    "examples": [
+      "We sat around the table."
+    ]
+  },
+  "as": {
+    "definition": "used when comparing two things that are equal in some way",
+    "examples": [
+      "She is as tall as her brother."
+    ]
+  },
+  "car": {
+    "definition": "a road vehicle that usually carries a few people",
+    "examples": [
+      "We went there by car."
+    ]
+  },
+  "buy": {
+    "definition": "to get something by paying money for it",
+    "examples": [
+      "I want to buy some bread."
+    ]
+  },
+  "walk": {
+    "definition": "to move on foot at a regular pace",
+    "examples": [
+      "We walk to school."
+    ]
+  },
+  "learn": {
+    "definition": "to gain knowledge or a skill by studying or practising",
+    "examples": [
+      "I want to learn how to swim."
+    ]
+  },
+  "run": {
+    "definition": "to move on foot faster than walking",
+    "examples": [
+      "I run in the park every morning."
+    ]
+  },
+  "speak": {
+    "definition": "to use your voice to say words",
+    "examples": [
+      "Could you speak more slowly?"
+    ]
+  },
+  "think": {
+    "definition": "to use your mind to consider an idea or a problem",
+    "examples": [
+      "Let me think about it."
+    ]
+  },
+  "feel": {
+    "definition": "to experience an emotion or a physical sensation",
+    "examples": [
+      "I feel cold."
+    ]
+  },
+  "see": {
+    "definition": "to notice something with your eyes",
+    "examples": [
+      "I can see the sea."
+    ]
+  },
+  "sit": {
+    "definition": "to rest with the weight of your body on a chair or other surface",
+    "examples": [
+      "Please sit beside me."
+    ]
+  },
+  "read": {
+    "definition": "to look at written words and understand them",
+    "examples": [
+      "I read a book every week."
+    ]
+  },
+  "write": {
+    "definition": "to form letters or words on paper or a screen",
+    "examples": [
+      "Please write your name here."
+    ]
+  },
+  "friend": {
+    "definition": "a person you know well and enjoy spending time with",
+    "examples": [
+      "I met a friend for lunch."
+    ]
+  },
+  "time": {
+    "definition": "what we measure in seconds, minutes, hours and days",
+    "examples": [
+      "What time is it?"
+    ]
+  },
+  "family": {
+    "definition": "a group of people who are related to each other",
+    "examples": [
+      "My family lives nearby."
+    ]
+  },
+  "love": {
+    "definition": "a strong feeling of affection",
+    "examples": [
+      "She has a deep love for her family."
+    ]
+  },
+  "food": {
+    "definition": "what people or animals eat",
+    "examples": [
+      "We brought food for the trip."
+    ]
+  }
+}

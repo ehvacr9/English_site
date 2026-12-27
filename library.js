@@ -1,23 +1,10 @@
 "use strict";
 
 (() => {
-  const oxford = window.OXFORD_WORDS;
-  const longman = window.LONGMAN_WORDS;
-  const oxfordLinks = window.OXFORD_LINKS;
-  const wordlistMembership = window.WORDLIST_MEMBERSHIP;
   const $ = (id) => document.getElementById(id);
-  if (!Array.isArray(oxford) || oxford.length !== 3000 || !Array.isArray(longman) || longman.length !== 578 || !oxfordLinks ||
-      oxford.some((entry) => !Array.isArray(oxfordLinks[entry.word]) || !oxfordLinks[entry.word].length) ||
-      longman.some((entry) => !Array.isArray(entry.oxfordLinks) || (!entry.oxfordLinks.length && !entry.oxfordSearch) ||
-        !entry.cambridge || !entry.cambridge.url) ||
-      !wordlistMembership || Object.keys(wordlistMembership).length !== 3578 ||
-      [...oxford, ...longman].some((entry) => !Array.isArray(entry.groups) || !entry.groups.length ||
-        entry.groups.some((group) => !group.pos) ||
-        !wordlistMembership[entry.word] ||
-        typeof wordlistMembership[entry.word].oxford !== "boolean" ||
-        typeof wordlistMembership[entry.word].longman !== "boolean")) {
+  if (!window.vocabulary) {
     console.error("Vocabulary or dictionary link data is missing or incomplete.");
-    $("library-error").textContent = "無法載入完整詞庫，請重新整理頁面或檢查網路。你仍可從側邊連結查閱原始 PDF。";
+    $("library-error").textContent = "無法載入完整詞庫，請重新整理頁面或檢查網路。你仍可從側邊連結查閱 PDF 詞表。";
     $("library-error").hidden = false;
     $("results-status").textContent = "詞庫載入失敗";
     return;
@@ -25,16 +12,11 @@
 
   const pageSize = 50;
   let pageNumber = 1;
-  const normalize = (text) => text.toLowerCase().replaceAll("’", "'").trim().replace(/\s+/g, " ");
-  const entries = [...oxford, ...longman].sort((a, b) => normalize(a.terms[0]).localeCompare(normalize(b.terms[0]), "en"));
-  let filtered = entries;
-  const dictionaries = [
-    { name: "Oxford" },
-    { name: "Cambridge", url: (term) => `https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(term.replaceAll(" ", "-"))}` },
-    { name: "Longman", url: (term) => `https://www.ldoceonline.com/dictionary/${encodeURIComponent(term.replaceAll(" ", "-"))}` },
-    { name: "Collins", url: (term) => `https://www.collinsdictionary.com/dictionary/english/${encodeURIComponent(term.replaceAll(" ", "-"))}` },
-    { name: "Merriam-Webster", url: (term) => `https://www.merriam-webster.com/dictionary/${encodeURIComponent(term)}` }
-  ];
+  const { lists, normalize, membership, dictionaryLinks } = window.vocabulary;
+  const collator = new Intl.Collator("en");
+  const sorted = Object.fromEntries(Object.entries(lists).map(([source, words]) =>
+    [source, [...words].sort((a, b) => collator.compare(normalize(a.terms[0]), normalize(b.terms[0])))]));
+  let filtered = sorted.all;
 
   function externalLink(text, href, label) {
     const link = document.createElement("a");
@@ -46,11 +28,10 @@
     return link;
   }
 
-  function markWordlistLink(link, source, entry) {
-    if (!wordlistMembership[entry.word][source]) return;
-    link.classList.add(`wordlist-${source}-included`);
-    link.title = `此單字有出現在上傳的 ${source === "oxford" ? "Oxford" : "Longman"} 3000 詞表。`;
-    link.setAttribute("aria-label", `出現在上傳的 ${source === "oxford" ? "Oxford" : "Longman"} 3000 詞表。${link.getAttribute("aria-label")}`);
+  function markWordlistLink(link, list) {
+    link.classList.add(`wordlist-${list}-included`);
+    link.title = `收錄於 ${list === "oxford" ? "Oxford" : "Longman"} 3000 詞表。`;
+    link.setAttribute("aria-label", link.title + link.getAttribute("aria-label"));
   }
 
   function render() {
@@ -75,35 +56,24 @@
         pos.append(part);
       }
       row.append(word, pos);
-      for (const dictionary of dictionaries) {
+      for (const links of dictionaryLinks(entry)) {
         const cell = document.createElement("td");
-        if (dictionary.name === "Oxford") {
-          const links = entry.oxfordLinks || oxfordLinks[entry.word];
-          for (const link of links) {
-            const anchor = externalLink("Oxford ↗", link.url, `${entry.word}：Oxford ${link.term} ${link.pos}`);
-            if (links.length > 1 || entry.oxfordSearch) {
-              const detail = document.createElement("span");
-              detail.className = "oxford-detail";
-              detail.lang = "en";
-              detail.textContent = entry.terms.length > 1 ? link.term : link.pos;
-              anchor.append(detail);
-            }
-            markWordlistLink(anchor, "oxford", entry);
-            cell.append(anchor);
+        for (const link of links) {
+          const isOxford = link.name.startsWith("Oxford");
+          const label = link.name + (!isOxford && link.detail ? ` ·\u00a0${link.term}` : "");
+          const anchor = externalLink(`${label}\u00a0↗`, link.url,
+            `${entry.word}：${link.name} ${link.term} ${link.pos || ""}`.trim());
+          if (isOxford && link.detail) {
+            const detail = document.createElement("span");
+            detail.className = "oxford-detail";
+            detail.lang = "en";
+            detail.textContent = link.detail;
+            anchor.append(detail);
           }
-          if (entry.oxfordSearch) {
-            const term = entry.terms[0];
-            const anchor = externalLink("Oxford 搜尋 ↗", `https://www.oxfordlearnersdictionaries.com/search/english/?q=${encodeURIComponent(term)}`, `${entry.word}：Oxford 搜尋未核對的詞性`);
-            markWordlistLink(anchor, "oxford", entry);
-            cell.append(anchor);
-          }
-        } else {
-          for (const term of entry.terms) {
-            const url = dictionary.name === "Cambridge" && entry.cambridge ? entry.cambridge.url : dictionary.url(term);
-            const anchor = externalLink(`${dictionary.name}${entry.terms.length > 1 ? ` ·\u00a0${term}` : ""}\u00a0↗`, url, `${entry.word}：${dictionary.name} 查詢 ${term}`);
-            if (dictionary.name === "Longman") markWordlistLink(anchor, "longman", entry);
-            cell.append(anchor);
-          }
+          const included = membership(entry, link.term);
+          if (isOxford && included.oxford) markWordlistLink(anchor, "oxford");
+          if (link.name === "Longman" && included.longman) markWordlistLink(anchor, "longman");
+          cell.append(anchor);
         }
         row.append(cell);
       }
@@ -128,6 +98,8 @@
   function filter() {
     const query = normalize($("word-search").value);
     const initial = $("initial-filter").value;
+    const entries = sorted[$("filters").elements.source.value];
+    $("list-count").textContent = `${entries.length.toLocaleString("zh-TW")} 筆詞條`;
     filtered = entries.filter((entry) => normalize(entry.word).includes(query) &&
       (!initial || normalize(entry.word).startsWith(initial)));
     pageNumber = 1;
@@ -136,18 +108,21 @@
 
   $("filters").addEventListener("submit", (event) => event.preventDefault());
   $("word-search").addEventListener("input", filter);
-  $("initial-filter").addEventListener("change", filter);
+  $("filters").addEventListener("change", (event) => {
+    if (event.target.name === "source" || event.target.id === "initial-filter") filter();
+  });
   $("filters").addEventListener("reset", () => {
     $("word-search").value = "";
     $("initial-filter").value = "";
+    $("filters").elements.source.value = "all";
     filter();
   });
   function turnPage(direction) {
     pageNumber += direction;
     render();
-    // Keep keyboard focus usable when the page turn disables its own button.
-    $("results-status").setAttribute("tabindex", "-1");
+    // Start each page at its first result, including in the stacked mobile layout.
     $("results-status").focus({ preventScroll: true });
+    $("results-status").scrollIntoView({ block: "start" });
   }
   $("previous-page").addEventListener("click", () => turnPage(-1));
   $("next-page").addEventListener("click", () => turnPage(1));
@@ -158,5 +133,6 @@
     $("initial-filter").append(option);
   }
   for (const id of ["word-search", "initial-filter", "clear-filters"]) $(id).disabled = false;
-  render();
+  $("source-filter").disabled = false;
+  filter();
 })();

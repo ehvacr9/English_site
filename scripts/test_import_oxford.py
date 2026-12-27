@@ -29,12 +29,12 @@ class OxfordImportTests(unittest.TestCase):
                     line = " ".join(raw.split())
                     if not line or line.startswith(("© Oxford University Press", "The Oxford 3000")) or re.fullmatch(r"\d+ / \d+", line):
                         continue
-                    lines.append(re.sub(r"[AB][12]", "", line))
+                    lines.append(line)
                 source = re.sub(r"\s+", "", "".join(lines))
                 rebuilt = []
                 for entry in self.entries:
                     if entry["page"] == number:
-                        details = ", ".join(group["pos"] for group in entry["groups"])
+                        details = " · ".join(group["pos"] for group in entry["groups"])
                         rebuilt.append(f"{entry['word']} {details}")
                 self.assertEqual(re.sub(r"\s+", "", "".join(rebuilt)), source, f"Source mismatch on page {number}")
 

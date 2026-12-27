@@ -1,50 +1,63 @@
-# Daily English · Oxford + Longman 常用詞彙庫
+# Daily English · 常用詞彙庫與單字卡
 
 繁體中文介面的英文詞彙參考網站，以原生 HTML、CSS、JavaScript 製作，不需套件安裝或建置。
 
-- 網站：https://ehvacr9.github.io/English_site/
+- [單字卡](https://ehvacr9.github.io/English_site/flashcards.html)
+- [常用詞彙庫](https://ehvacr9.github.io/English_site/)（首頁）
 - 原始碼：https://github.com/ehvacr9/English_site
 
-## 完整詞庫
+## 常用詞彙庫
 
-從使用者提供的 [The_Oxford_3000.pdf](./The_Oxford_3000.pdf) 共 11 頁匯入 **3,000 筆原始詞條、3,308 組詞性**，資料檔保留 PDF 原始順序，頁面則依單字排序。a、an 合併為一筆，不同詞義（例如兩筆 bank）及來源同形詞編號分別保留。
+| 詞庫 | 依據 | 收錄方式 | 每頁 50 筆 |
+| --- | --- | --- | --- |
+| 全部（預設） | 兩份詞表 | 保留 Oxford 的 3,000 筆詞條，另加入 Longman 獨有的 578 個詞頭，共 3,578 筆。 | 72 頁 |
+| Oxford 3000 | [單字與詞性版 PDF](./The_Oxford_3000.pdf) | 3,000 筆詞條、3,308 組詞性。保留來源的同形詞編號及括號註記，a、an 共用一筆詞條。 | 60 頁 |
+| Longman 3000 | [Longman Communication 3000 PDF](./longman_3000_list.pdf) | 3,591 筆原表記錄依拼法整理為 3,160 個詞頭。不同詞性依出現順序列出，a 和 an 各自一筆。 | 64 頁 |
 
-- 加入 Longman 去重後新增的 **578 個單字**，總共 **3,578 筆詞條**。每頁 50 筆，共 72 頁（最後一頁 28 筆），合併後依單字字母排序；同詞頭保留既有 Oxford 順序。搜尋涵蓋整個詞庫，不只目前頁面。
+「全部」「Oxford 3000」「Longman 3000」三種篩選均依字母排序，可搭配關鍵字和字首。切換詞表會保留搜尋條件，並回到第一頁。兩表共有的 2,582 個拼法在兩邊都可查閱，詞性以各自的 PDF 為準。例如 Oxford 的 map 有名詞及動詞，Longman 的 map 僅列名詞。Oxford 的 bank (money) 和 bank (river) 分列，Longman 只有一筆 bank。
+
 - 可同時使用關鍵字搜尋與 A–Z 字首篩選。搜尋忽略大小寫、前後空白與彎／直單引號差異。變更條件會回到第一頁，「清除篩選」可重設兩項條件。
 - 每筆附 Oxford、Cambridge、Longman、Collins、Merriam-Webster 五家官方查閱連結。a、an 各自提供五家連結。已移除逐筆 PDF 頁碼連結，仍保留側邊及頁尾的完整詞表入口；資料檔中的頁碼保留供來源驗證。
-- Oxford 與 Longman 的連結分別以紫色 ● 與綠色 ◆ 標記是否出現在相應上傳的 3000 詞表；手機版有多個 Oxford 連結時附上拼法或詞性。標記依兩份 PDF 逐詞核對，Oxford 同詞頭的不同義項也會分別標示；不推論 Cambridge、Collins 或 Merriam-Webster 的詞表收錄狀況。
+- Oxford 與 Longman 的連結分別以紫色 ● 與綠色 ◆ 標記是否出現在對應的 3000 詞表；有多個 Oxford 連結時附上拼法或詞性。標記依兩份 PDF 逐詞核對，Oxford 同詞頭的不同義項也會分別標示；不推論 Cambridge、Collins 或 Merriam-Webster 的詞表收錄狀況。
 - 辭典查詢會移除詞頭後方的來源編號與括號說明，保留片語，將彎單引號正規化。Oxford 按詞性列出核對過的直接詞條連結（例如 map 的 noun、verb）；其他辭典採官方詞條網址格式。
 - 辭典可能收錄在其他拼法或詞義下；連結並不保證直接跳到同一詞性或詞義。各家可用性與反自動化限制由原站決定，未逐一在線驗證所有外部頁面。網站不複製辭典釋義。
 - 原生表格、鍵盤可操作的搜尋與分頁，窄螢幕以卡片顯示單字、詞性與五家辭典連結。
 - 資料未載入時顯示明確警告，不以空詞庫假裝載入成功。停用 JavaScript 時提供 PDF 替代入口。
 
-## Oxford 單字卡測試版
+## 單字卡
 
-[flashcards.html](./flashcards.html) 提供以 Oxford 3000 為基礎的 Anki 風格單字卡雛形，先以詞表前五筆詞條（a/an、abandon、ability、able、about）測試。卡片正面先顯示單字與詞性；翻面只顯示英文定義與例句，不提供中文翻譯，並可播放單字或例句語音、切換卡片及記錄「再複習／記得」。
+[單字卡](./flashcards.html) 與詞彙庫共用 [vocabulary.js](./vocabulary.js)。每輪用 Fisher–Yates 洗牌，從「全部」3,578 筆詞條隨機抽出一張顯示，不受詞庫頁的篩選影響。按「再抽一張」沿洗牌順序前進，「上一張」可回顧。每筆詞條在一輪中只出現一次，不同義項可能共用同一拼法。重新洗牌或重新載入會重設本次練習紀錄。
 
-翻面內容是本站自編學習材料，不是 Oxford 辭典釋義或例句；不複製 Oxford 詞典的例句或音訊。網站可公開查閱不等於內容可任意重製。單字及每則自編例句均可使用瀏覽器內建語音合成播放，並可選美式或英式英語；實際聲音依裝置、瀏覽器與已安裝語音而異，不代表 Oxford 原音。熟悉度記錄只存在目前頁面工作階段，不寫入 `localStorage`，重新載入後重設。這是五筆詞條的介面測試，不代表完整 Oxford 3000 練習或間隔重複排程。
+單字、詞性、收錄詞表和合成發音顯示於正面。翻面可看一個英文釋義、可用例句與五家辭典連結，並標示「再複習」或「記得」。發音使用瀏覽器的語音合成，依裝置支援美式或英式口音。
 
-本站其他每日目標、長期學習紀錄、會話及測驗功能仍未提供。不讀寫或清除先前版本的 `localStorage`；舊的 hash 網址仍顯示詞彙庫。
+[card-answers.js](./card-answers.js) 供離線翻卡。自編內容來自 [card-notes.json](./scripts/card-notes.json)，其他釋義與例句取自 [WordNet 3.0](./wordnet-license.txt)。程式按查詢詞與詞性選取第一個可用義項，只保留包含該拼法的例句。這些釋義未逐條人工校對，其他詞義可透過辭典查閱。授權聲明保留在資料檔與 [wordnet-license.txt](./wordnet-license.txt)。
+
+需要重建單字卡資料時，下載 [NLTK 的 WordNet 3.0 壓縮檔](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip)，直接執行下列指令，無須解壓。
+
+```powershell
+py scripts\import_card_answers.py "C:\path\wordnet.zip"
+```
 
 ## 本機預覽
 
-直接開啟 [index.html](./index.html)，或以 VS Code 靜態網站工具預覽。Oxford 詞庫、Oxford 詞性連結、Longman 新增詞庫及詞表收錄旗標分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入，不使用 `fetch`，因此支援直接開啟本機檔案。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
+直接開啟 [index.html](./index.html) 或 [flashcards.html](./flashcards.html)，或以 VS Code 靜態網站工具預覽。Oxford 詞庫、Oxford 詞性連結、Longman 詞庫及兩份詞表共用的拼法清單分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入，不使用 `fetch`，因此支援直接開啟本機檔案。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
 
 Google Fonts 是可選字型，無網路時自動使用系統字型。
 
 ## 重新匯入與驗證
 
-[scripts/import_oxford.py](./scripts/import_oxford.py) 使用 Python 與 PyMuPDF，嚴格解析每頁、跨行條目與詞性群組，未知格式、重複詞頭或數量不等於 3000 時報錯，不略過錯誤。保留來源中的 `noun.` 等原始寫法。
+[scripts/import_oxford.py](./scripts/import_oxford.py) 使用 Python 與 PyMuPDF，解析每頁與跨行條目，以「·」區隔詞性群組，未知格式、重複詞頭或數量不等於 3000 時報錯，不略過錯誤。保留來源中的 `noun.` 等原始寫法。
 
 ```powershell
 py scripts\import_oxford.py
+py scripts\import_longman.py
 py scripts\import_wordlist_membership.py
 py -m unittest discover -s scripts -p "test_*.py"
 ```
 
-若缺少 PyMuPDF 再執行 `py -m pip install PyMuPDF`。重新匯入會更新產生的 [oxford-words.js](./oxford-words.js)；請勿直接手改這個資料檔。正常瀏覽網站不需要 Python。
+若缺少 PyMuPDF 再執行 `py -m pip install PyMuPDF`。請透過上述指令更新資料檔。正常瀏覽網站不需要 Python。
 
-[scripts/import_wordlist_membership.py](./scripts/import_wordlist_membership.py) 從兩份 PDF 重新產生 Oxford／Longman 收錄標記檔；標記只依 headword 對應，不複製辭典內容。
+[scripts/import_wordlist_membership.py](./scripts/import_wordlist_membership.py) 從兩份 PDF 計算共同拼法，移除 Oxford 註記和編號、拆分 a 和 an，忽略大小寫、彎／直單引號及多餘空白。這份清單僅控制收錄標記。
 
 ### Oxford 詞性連結
 
@@ -64,19 +77,14 @@ py scripts\import_oxford_links.py "C:\path\oxford-wordlist.html" --entries "C:\p
 
 使用者提供的 Oxford 與 [Longman PDF](./longman_3000_list.pdf) 均保存於專案、GitHub 與網站。使用者已授權本次複製及公開；原文件權利仍屬其權利人，本專案不授予第三方額外轉授權。
 
-Oxford PDF 提供既有單字與詞性。Longman 16 頁解析為 3591 筆詞性條目、3160 個不重複詞頭，其中 **2,582 個已由 Oxford 收錄而跳過，578 個加入**。比對以 Oxford `terms` 為準（已去除同形詞編號、括號註記，拆開 a、an），忽略大小寫、彎／直引號及多餘空白。不合併不同拼法；已存在的詞整筆跳過，不補入其 Longman 詞性或頻率，也不覆寫 Oxford 資料。
+### Longman 詞性與辭典連結
 
-新增詞彙保留 Longman 原有詞性，合併詞性拆開為各自一行。[Cambridge 連結資料](./scripts/cambridge-links.json) 保存各詞頭的查詢網址、核對日期及狀態，供離線匯入時比對。
+[scripts/import_longman.py](./scripts/import_longman.py) 從 Longman PDF 擷取全部詞頭。逗號分列的詞性會拆開，相同詞性只列一次。原表 to 有一列未標詞性、另一列標為 prep，頁面只顯示明列的 prep。網站不顯示 S/W 頻率。
 
-[scripts/import_longman.py](./scripts/import_longman.py) 重用既有 Longman 解析器，產生 [longman-words.js](./longman-words.js)。比對目前下載的 Oxford 官方完整詞表後，410 筆新增詞彙可提供已核對詞性連結；171 筆仍有未核對詞性，明確提供 Oxford 搜尋連結（兩者可能重疊）。不把搜尋網址冒充詞性直接連結。既有 3,000 筆 Oxford 已核對連結完全保留。重新執行匯入：
-
-```powershell
-py scripts\import_longman.py --oxford-html "C:\path\oxford-wordlist.html" --cambridge-json "scripts\cambridge-links.json"
-py -m unittest discover -s scripts -p "test_*.py"
-```
-
-重複匯入會產生同一份去重資料，不累加重複詞。原有 [scripts/select_words.py](./scripts/select_words.py) 仍可作離線抽樣工具。
+- Oxford 連結按拼法及 Longman 詞性配對。離線匯入使用 [Oxford 詞性連結](./oxford-links.js) 與[補充連結](./scripts/oxford-extra-links.json)。無法核對的詞性提供「Oxford 搜尋」入口。更新 Oxford 連結後請重新執行 Longman 匯入。
+- [Cambridge 連結資料](./scripts/cambridge-links.json) 保存原有 578 個詞頭的查詢網址、核對日期及狀態。其餘詞頭使用辭典的通用查詢網址格式。
+- [scripts/select_words.py](./scripts/select_words.py) 也可作離線抽樣工具。
 
 ## GitHub Pages
 
-[部署流程](./.github/workflows/pages.yml) 發布兩個 HTML 頁面、CSS、六個 JavaScript 檔與兩份 PDF。推送到 `main` 後自動部署，Pages 的 Source 應設為 **GitHub Actions**。修改後提交並執行 `git push origin main` 即可更新，部署狀態可於 Actions 查看。
+[部署流程](./.github/workflows/pages.yml) 發布兩個 HTML 頁面、CSS、八個 JavaScript 檔、WordNet 授權聲明與兩份 PDF。推送到 `main` 後自動部署，Pages 的 Source 應設為 **GitHub Actions**。修改後提交並執行 `git push origin main` 即可更新，部署狀態可於 Actions 查看。

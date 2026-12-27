@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "The_Oxford_3000.pdf"
 PARTS = r"(?:indefinite article|definite article|infinitive marker|modal v\.|auxiliary v\.|number|noun\.|n\.|v\.|adj\.|adv\.|prep\.|pron\.|det\.|conj\.|exclam\.)"
 ENTRY = re.compile(rf"^(?P<word>.+?)\s+(?P<details>{PARTS}.*)$")
-GROUP = re.compile(rf"(?P<pos>{PARTS}(?:\s*[,/]\s*{PARTS})*)\s*[AB][12]")
+GROUP = re.compile(rf"{PARTS}(?:\s*[,/]\s*{PARTS})*")
 
 
 def extract():
@@ -26,20 +26,15 @@ def extract():
                 if not line:
                     continue
                 pending.append(line)
-                if not re.search(r"[AB][12]$", line):
-                    continue
                 text = " ".join(pending)
                 match = ENTRY.fullmatch(text)
+                # A long headword can have its parts of speech on the next line.
+                if not match and len(pending) == 1 and text.endswith(")"):
+                    continue
                 if not match:
                     raise ValueError(f"Unknown entry on page {page_number}: {text}")
-                groups = []
-                end = 0
-                for group in GROUP.finditer(match["details"]):
-                    if match["details"][end:group.start()].strip(" ,"):
-                        raise ValueError(f"Unparsed part of {text}")
-                    groups.append({"pos": group["pos"]})
-                    end = group.end()
-                if not groups or match["details"][end:].strip():
+                groups = [{"pos": part.strip()} for part in match["details"].split("·")]
+                if not all(GROUP.fullmatch(group["pos"]) for group in groups):
                     raise ValueError(f"Incomplete parts of speech in {text}")
                 headword = match["word"]
                 term = re.sub(r"\s*\(.*\)$", "", headword)
