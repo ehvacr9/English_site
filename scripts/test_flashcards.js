@@ -120,6 +120,8 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   const { page, click, next, previous, respond, quotes, oxfordLookup, errors } =
     await openDeck(t, ["bank (money)", "bank (river)", "study", "ice cream", "ability"]);
   const lookup = page.locator('#card-links a[href^="https://dictionary.cambridge.org/"]');
+  const headings = () => page.locator("#card-links h3:visible").evaluateAll(nodes => nodes.map(n => n.id));
+  assert.deepEqual(await headings(), ["lookups-heading"]);
   assert.equal(await lookup.count(), 1);
   assert.equal(await oxfordLookup.count(), 1);
   assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "bank_1");
@@ -141,10 +143,17 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   assert.equal(await page.evaluate(() => latest.webster.url), proxy + webster + "bank");
   await respond("webster", websterBank);
   const moneyQuotes = ["I called the bank.", "The bank is closed.", "Our bank opens early.", "My bank is open.", "My bank opens at nine."];
-  const definitions = () => page.locator(".dictionary-definition").allTextContents();
+  const definitions = () => page.locator("#card-definitions .dictionary-definition").allTextContents();
   const moneyDefinitions = ["a financial institution", "a financial institution", "money", "A bank holds money.", "a company that lends money"];
   assert.deepEqual(await definitions(), moneyDefinitions);
   assert.deepEqual(await quotes(), moneyQuotes);
+  assert.deepEqual(await headings(), ["definitions-heading", "examples-heading"]);
+  const names = ["Oxford", "Cambridge", "Longman", "Collins", "Merriam-Webster"];
+  assert.deepEqual(await page.locator("#card-definitions dt").allTextContents(), names);
+  assert.deepEqual(await page.locator("#card-quotes a").allTextContents(), names.map(name => name + " ↗"));
+  assert.equal(await page.locator("#card-quotes .dictionary-definition, #card-definitions blockquote, #card-definitions button").count(), 0);
+  assert.ok(await page.evaluate(() => document.querySelector("#card-definitions").getBoundingClientRect().bottom <=
+    document.querySelector("#examples-heading").getBoundingClientRect().top));
   const collinsQuote = page.locator('.dictionary-example:has(a[href*="www.collinsdictionary.com"]) blockquote');
   assert.equal(await collinsQuote.getAttribute("cite"), "https://dict.youdao.com/w/eng/bank/#collinsResult");
   assert.equal(await page.locator("#collins-source").getAttribute("href"), await collinsQuote.getAttribute("cite"));
@@ -167,6 +176,7 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   await respond("longman", "", 503);
   await respond("webster", websterBank);
   assert.deepEqual(await definitions(), ["the edge of a waterway", "the side of a river", "the edge of a river", "land along a river"]);
+  assert.deepEqual(await headings(), ["definitions-heading", "examples-heading", "lookups-heading"]);
   await page.waitForSelector("#card-quotes blockquote");
   assert.deepEqual(await quotes(), ["We walked along the bank.", "We sat on the bank.", "I walked along the bank.", "We stood on the bank."]);
   assert.equal(await page.locator("blockquote b").count(), 0);
@@ -192,6 +202,7 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   ] });
   await respond("longman", "", 429);
   assert.deepEqual(await quotes(), []);
+  assert.deepEqual(await headings(), ["definitions-heading", "lookups-heading"]);
   assert.equal(await lookup.count(), 1);
   assert.equal(await oxfordLookup.count(), 2);
 
@@ -205,6 +216,7 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   // Even a fully offline card should request live definitions for the five saved examples.
   const saved = await quotes();
   assert.equal(saved.length, 5);
+  assert.deepEqual(await headings(), ["examples-heading"]);
   assert.equal(await page.evaluate(() => calls.length), 26);
   assert.equal(await page.evaluate(() => Object.values(iceRequests).every((call) => call.signal.aborted)), true);
   await page.evaluate(() => { window.abilityRequests = latest; window.latest = iceRequests; });
@@ -224,11 +236,62 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   await respond("webster", `<link rel="canonical" href="${webster}ability">` +
     websterEntry(1, "ability", "noun", "a skill or power", "He has ability."));
   assert.deepEqual(await definitions(), ["a skill or power"]);
+  assert.deepEqual(await headings(), ["definitions-heading", "examples-heading"]);
   assert.deepEqual(await quotes(), saved);
   assert.equal(await page.locator("#card-links a").count(), 5);
   assert.equal(await page.locator("#review-controls,#card-status,.flashcard-summary,#mark-again,#mark-remembered").count(), 0);
   await click("#restart-session");
   assert.equal(await page.locator("#card-word").innerText(), "bank (money)");
+  assert.deepEqual(errors, []);
+});
+
+test("drawing a card blocks the background only while its own requests are outstanding", async (t) => {
+  const { page, previous, respond, errors } = await openDeck(t, ["study", "bank (money)", "ability"]);
+  const loading = page.locator("#card-loading");
+  const draw = () => page.locator("#next-card").click();
+  assert.equal(await loading.isVisible(), false);
+  await page.evaluate(() => { window.oldLookup = latest.webster; });
+  await draw();
+  assert.equal(await loading.isVisible(), true);
+  assert.equal(await loading.evaluate(el => el.matches(":modal")), true);
+  assert.equal(await page.locator("#flashcard").getAttribute("aria-busy"), "true");
+  assert.equal(await page.locator(".loading-spinner").evaluate(el => el.getAnimations().length), 1);
+  await page.evaluate(() => oldLookup.resolve({ status: 404, ok: false }));
+  await respond("oxford", oxfordBank);
+  await respond("cambridge", bank);
+  await respond("longman", '<div class="ldoceEntry"><span class="HWD">bank</span><span class="POS">noun</span>' +
+    '<div class="Sense"><span class="DEF">money</span></div></div>');
+  await respond("collins", collinsBank);
+  assert.equal(await loading.isVisible(), true);
+  await respond("webster", websterBank);
+  assert.equal(await loading.isVisible(), false);
+  assert.equal(await page.locator("#flashcard").getAttribute("aria-busy"), null);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "card-word");
+
+  await previous();
+  await draw();
+  assert.equal(await loading.isVisible(), false);
+  assert.equal(await page.locator(".dictionary-definition").count(), 5);
+  await draw();
+  assert.equal(await loading.isVisible(), true);
+  for (const name of ["oxford", "cambridge", "longman", "collins", "webster"]) await respond(name, null, 503);
+  assert.equal(await loading.isVisible(), false);
+  assert.equal(await page.locator("#card-quotes blockquote").count(), 5);
+  assert.deepEqual(errors, []);
+});
+
+test("a stalled lookup times out and releases the loading dialog", async (t) => {
+  const { page, next, errors } = await openDeck(t, ["study", "bank (money)"]);
+  const loading = page.locator("#card-loading");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await next();
+  assert.equal(await loading.isVisible(), true);
+  assert.equal(await page.locator(".loading-spinner").evaluate(el => el.getAnimations().length), 0);
+  await loading.waitFor({ state: "hidden", timeout: 10000 });
+  assert.equal(await page.evaluate(() => Object.values(latest).every(call => call.signal.aborted)), true);
+  assert.equal(await page.locator("#card-lookups a").count(), 5);
+  await page.locator("#previous-card").click();
+  assert.equal(await page.locator("#card-word").innerText(), "study");
   assert.deepEqual(errors, []);
 });
 
@@ -260,7 +323,7 @@ test("Oxford selects the right official entry or keeps the lookup links", async 
     ["of a river", "land beside water", "On the bank"]
   ]));
   assert.deepEqual(await quotes(), []);
-  assert.equal(await page.locator('.dictionary-example a[href*="oxfordlearnersdictionaries.com"]').getAttribute("href"), oxford + "bank_1");
+  assert.equal(await oxfordLookup.getAttribute("href"), oxford + "bank_1");
   assert.equal(await page.locator(".dictionary-definition").innerText(), "land beside water");
 
   await next();

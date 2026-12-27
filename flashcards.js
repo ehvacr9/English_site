@@ -22,6 +22,7 @@
 
   const senseCache = new Map();
   const pendingLookups = new Set();
+  const loading = $("card-loading");
   let currentIndex = 0;
   const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
@@ -55,27 +56,30 @@
     return quote;
   }
 
+  // Each list follows dictionary order even when the responses arrive out of order.
+  function insertDictionaryRow(list, order, label, content) {
+    const row = document.createElement("div");
+    row.className = list.id === "card-quotes" ? "dictionary-example" : "dictionary-meaning";
+    row.dataset.order = order;
+    row.append(label, content);
+    const next = [...list.children].find((other) => Number(other.dataset.order) > Number(order));
+    list.insertBefore(row, next || null);
+  }
+
   function showSense(anchor, { definition, sentence }, source = anchor.href) {
-    // A saved example may already be visible when its live definition arrives.
-    let row = anchor.closest(".dictionary-example");
-    if (!row) {
-      row = document.createElement("div");
-      row.className = "dictionary-example";
-      row.append(anchor, document.createElement("div"));
-      row.dataset.order = anchor.dataset.order;
-      const quotes = $("card-quotes");
-      const next = [...quotes.children].find((other) => Number(other.dataset.order) > Number(row.dataset.order));
-      quotes.insertBefore(row, next || null);
-    }
-    const content = row.lastElementChild;
     if (definition) {
-      const meaning = document.createElement("p");
+      const label = document.createElement("dt");
+      label.textContent = anchor.dataset.label;
+      const meaning = document.createElement("dd");
       meaning.className = "dictionary-definition";
       meaning.lang = "en";
       meaning.textContent = definition;
-      content.prepend(meaning);
+      insertDictionaryRow($("card-definitions"), anchor.dataset.order, label, meaning);
     }
-    if (sentence && !content.querySelector("blockquote")) content.append(exampleQuote(sentence, source));
+    // Keep a saved example and its original citation when the definition arrives.
+    if (sentence && !anchor.closest("#card-quotes")) {
+      insertDictionaryRow($("card-quotes"), anchor.dataset.order, anchor, exampleQuote(sentence, source));
+    }
   }
 
   // Require sense-specific wording for homonyms and allow common synonyms of short glosses.
@@ -385,6 +389,13 @@
     }
   };
 
+  function finishLookup(controller) {
+    // A canceled request may finish after a new card has started loading.
+    if (!pendingLookups.delete(controller) || pendingLookups.size) return;
+    $("flashcard").removeAttribute("aria-busy");
+    if (loading.open) loading.close();
+  }
+
   async function loadSense(entry, anchor, link) {
     if (!window.fetch || !window.AbortController) return;
     const provider = providers[link.name];
@@ -399,6 +410,7 @@
     if (provider.retryAt > Date.now()) return;
     const controller = new AbortController();
     pendingLookups.add(controller);
+    controller.signal.addEventListener("abort", () => finishLookup(controller), { once: true });
     const timer = setTimeout(() => controller.abort(), 6500);
     try {
       const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer",
@@ -422,7 +434,7 @@
       // The lookup link remains usable when offline, blocked, or navigating away.
     } finally {
       clearTimeout(timer);
-      pendingLookups.delete(controller);
+      finishLookup(controller);
     }
   }
 
@@ -430,6 +442,7 @@
     const links = document.createDocumentFragment();
     const examples = answers[entry.word].dictionaryExamples;
     const lookups = [];
+    $("card-definitions").replaceChildren();
     $("card-quotes").replaceChildren();
     for (const [index, group] of dictionaryLinks(entry).entries()) {
       const selected = group.find((link) => examples?.[link.url]);
@@ -440,7 +453,8 @@
         anchor.dataset.order = index;
         anchor.target = "_blank";
         anchor.rel = "noopener noreferrer";
-        anchor.textContent = link.name + (link.detail ? " · " + link.detail : "") + " ↗";
+        anchor.dataset.label = link.name + (link.detail ? " · " + link.detail : "");
+        anchor.textContent = anchor.dataset.label + " ↗";
         anchor.setAttribute("aria-label", anchor.textContent + "（另開分頁）");
         if (link === selected) {
           showSense(anchor, { sentence: examples[link.url] });
@@ -456,7 +470,6 @@
 
   function render() {
     for (const controller of pendingLookups) controller.abort();
-    pendingLookups.clear();
     if (speechAvailable) window.speechSynthesis.cancel();
     const entry = entries[currentIndex];
     const card = answers[entry.word];
@@ -477,10 +490,15 @@
 
   function goToCard(nextIndex) {
     if (nextIndex < 0 || nextIndex >= entries.length) return;
+    const drawingNext = nextIndex > currentIndex;
     currentIndex = nextIndex;
     render();
     $("card-word").focus({ preventScroll: true });
     document.querySelector(".flashcard-panel").scrollIntoView({ block: "start" });
+    if (drawingNext && pendingLookups.size) {
+      $("flashcard").setAttribute("aria-busy", "true");
+      loading.showModal();
+    }
   }
 
   $("play-word").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
