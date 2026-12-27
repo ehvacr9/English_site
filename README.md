@@ -2,8 +2,9 @@
 
 繁體中文介面的英文詞彙參考網站，以原生 HTML、CSS、JavaScript 製作，不需套件安裝或建置。
 
+- [首頁](https://ehvacr9.github.io/English_site/) 提供單字卡、常用詞彙庫與兩份 PDF 詞表的入口。點選任一頁的 Daily English 標誌會重新載入首頁。
 - [單字卡](https://ehvacr9.github.io/English_site/flashcards.html)
-- [常用詞彙庫](https://ehvacr9.github.io/English_site/)（首頁）
+- [常用詞彙庫](https://ehvacr9.github.io/English_site/library.html)
 - 原始碼：https://github.com/ehvacr9/English_site
 
 ## 常用詞彙庫
@@ -45,7 +46,9 @@
 - Cambridge 使用 [chenelias 的非官方 API](https://github.com/chenelias/cambridge-dictionary-api)（`https://dictionary-api.eliaschen.dev/api/dictionary/en/{word}`），Longman 直接讀取辭典詞條。兩家使用卡片的第一個查詢詞。
 - Collins 透過 CORS.dev 以第一個查詢詞請求有道詞典的免金鑰 JSON 介面（`https://dict.youdao.com/jsonapi`），限定 `collins` 資料。只採用[《柯林斯英漢雙解大詞典》](https://dict.youdao.com/w/eng/bank/#collinsResult)對應義項下的英文釋義（`tran` 的英文部分）和原句（`exam_sents.sent[].eng_sent`），排除省略片段、翻譯及其他來源的例句。雙解版用例可能與 Collins 官網不同，練習說明提供當前詞條的雙解版連結。
 - Merriam-Webster 透過 CORS.dev 讀取[官方詞條](https://www.merriam-webster.com/dictionary/kind)，核對正式網址、詞頭和編號詞性。只使用主辭典中同一義項的釋義與例句，排除新聞用例、其他詞條及子義項的例句。
-- 五家都比對詞頭、詞性與釋義。若本機資料有指定詞性，還會限制為該詞性。以 `bank (money)` 和 `bank (river)` 等分列義項為例，會檢查義項提示詞，再比對釋義關鍵字。例句須包含目標詞。自動比對可能漏選或誤判。
+- 五家都先核對詞頭與詞性，並辨識 `noun [C/U]`、`noun (2)` 等標記。自編筆記可用 `pos` 指定詞表中的一種詞性，重建時會檢查。WordNet 排在第一的義項不一定適合初學者，例如 `soil` 採名詞「土壤」，`plant` 採名詞「植物」。這些詞和 `bank (river)` 等分列義項還須符合各自的義項提示。
+- 一般單字若已指定詞性、沒有義項提示或離線例句，且某家釋義和本機筆記沒有共同關鍵字，會再比較該家符合詞性的第一筆釋義。至少三家釋義須共有兩個關鍵字，排除單字本身和常見泛用詞。已有直接匹配的結果時，至少一家直接匹配的辭典須參與這次比對。這個步驟不會額外發送請求。
+- 只顯示所選義項下含目標詞的完整原句，名詞也接受常見規則複數。缺少合適原句時保留該家的查詢連結，即使已有定義也不從其他義項借用例句。自動比對仍可能漏選或誤判。
 - 成功取得的釋義與原句只按辭典和完整卡名暫存於本頁，換卡時取消未完成的請求。服務逾時、跨來源讀取受限或找不到合適原句時，保留查詢連結。
 
 需要重建單字卡資料時，下載 [NLTK 的 WordNet 3.0 壓縮檔](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip)，直接執行下列指令，無須解壓。
@@ -74,7 +77,7 @@ py -m unittest discover -s scripts
 
 ## 本機預覽
 
-直接開啟 [index.html](./index.html) 或 [flashcards.html](./flashcards.html)，或以 VS Code 靜態網站工具預覽。Oxford 詞庫、Oxford 詞性連結、Longman 詞庫及兩份詞表共用的拼法清單分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入。五家辭典的線上釋義和例句使用 `fetch`。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
+直接開啟 [首頁](./index.html)、[單字卡](./flashcards.html) 或 [常用詞彙庫](./library.html)，也可以使用 VS Code 靜態網站工具預覽。首頁不會載入詞庫資料。Oxford 詞庫、Oxford 詞性連結、Longman 詞庫及兩份詞表共用的拼法清單分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入。五家辭典的線上釋義和例句使用 `fetch`。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
 
 Google Fonts 是可選字型，無網路時自動使用系統字型。
 
@@ -91,7 +94,7 @@ py -m unittest discover -s scripts -p "test_*.py"
 
 若缺少 PyMuPDF 再執行 `py -m pip install PyMuPDF`。請透過上述指令更新資料檔。正常瀏覽網站不需要 Python。
 
-單字卡的瀏覽器測試使用 Node.js 和 Playwright，模擬五家辭典的回應，不會連到線上服務。已安裝 Playwright 和 Chromium 時可執行 `node --test scripts/test_flashcards.js`。若要使用本機的 Microsoft Edge，先在 PowerShell 執行 `$env:BROWSER_CHANNEL = "msedge"`。
+首頁導覽與單字卡的瀏覽器測試使用 Node.js 和 Playwright，模擬 GitHub Pages 的專案路徑與五家辭典的回應。已安裝 Playwright 和 Chromium 時可執行 `node --test scripts/test_home.js scripts/test_flashcards.js`。若要使用本機的 Microsoft Edge，先在 PowerShell 執行 `$env:BROWSER_CHANNEL = "msedge"`。
 
 [scripts/import_wordlist_membership.py](./scripts/import_wordlist_membership.py) 從兩份 PDF 計算共同拼法，移除 Oxford 註記和編號、拆分 a 和 an，忽略大小寫、彎／直單引號及多餘空白。這份清單僅控制收錄標記。
 
@@ -123,4 +126,4 @@ py scripts\import_oxford_links.py "C:\path\oxford-wordlist.html" --entries "C:\p
 
 ## GitHub Pages
 
-[部署流程](./.github/workflows/pages.yml) 發布兩個 HTML 頁面、CSS、八個 JavaScript 檔、WordNet 授權聲明與兩份 PDF。推送到 `main` 後自動部署，Pages 的 Source 應設為 **GitHub Actions**。修改後提交並執行 `git push origin main` 即可更新，部署狀態可於 Actions 查看。
+[部署流程](./.github/workflows/pages.yml) 發布三個 HTML 頁面、CSS、首頁插圖、八個 JavaScript 檔、WordNet 授權聲明與兩份 PDF。推送到 `main` 後自動部署，Pages 的 Source 應設為 **GitHub Actions**。修改後提交並執行 `git push origin main` 即可更新，部署狀態可於 Actions 查看。

@@ -247,6 +247,145 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   assert.deepEqual(errors, []);
 });
 
+test("soil uses the growing medium in all five dictionaries, with only same-sense examples", async (t) => {
+  const { page, respond, quotes, oxfordLookup, errors } = await openDeck(t, ["soil"]);
+  assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "soil_1");
+  await respond("webster", '<link rel="canonical" href="' + webster + 'soil">' +
+    websterEntry(1, "soil", "verb (1)", "to stain with earth", "The boots soil the floor.") +
+    websterEntry(2, "soil", "noun (1)", "an unclean stain", "Remove the soil from the fabric.") +
+    websterEntry(3, "soil", "noun (2)", "the upper layer of earth supporting plants", "fertile soil") +
+    websterEntry(4, "soil", "noun (2)", "a country", "They stood on foreign soil."));
+  await respond("collins", { collins: { collins_entries: [collinsGroup("soil",
+    ["V-T", "to cover with earth from plants", "The roots soil the floor."],
+    ["N-UNCOUNT", "Earth in which crops grow.", "We tested the soil."])] } });
+  await respond("longman", '<div class="ldoceEntry"><span class="HWD">soil</span><span class="POS">noun</span>' +
+    '<div class="Sense"><span class="DEF">a surface layer of earth for plants</span>' +
+    '<span class="EXAMPLE">The soil is dry.</span></div></div>');
+  await respond("cambridge", { word: "soil", definition: [
+    { pos: "noun", text: "a country", example: [{ text: "He returned to his native soil." }] },
+    { pos: "noun [U]", text: "ground in which plants grow", example: [{ text: "sandy soil" }] },
+    { pos: "noun [C/U]", text: "a layer of earth where plants grow", example: [{ text: "The soil needs water." }] }
+  ] });
+  await respond("oxford", oxfordResponse("soil_1", "soil", "noun", [
+    ["territory", "the land of a country", "It was my first day on foreign soil."],
+    ["gardening", "the layer of earth plants grow in", "Mix the soil well."]
+  ]));
+  assert.deepEqual(await page.locator("#card-definitions dt").allTextContents(),
+    ["Oxford", "Cambridge", "Longman", "Collins", "Merriam-Webster"]);
+  assert.deepEqual(await page.locator("#card-definitions dd").allTextContents(), [
+    "the layer of earth plants grow in", "a layer of earth where plants grow", "a surface layer of earth for plants",
+    "Earth in which crops grow.", "the upper layer of earth supporting plants"
+  ]);
+  assert.deepEqual(await quotes(), ["Mix the soil well.", "The soil needs water.", "The soil is dry.", "We tested the soil."]);
+  assert.equal(await oxfordLookup.count(), 0);
+  assert.equal(await page.locator("#card-lookups a").getAttribute("href"), webster + "soil");
+  assert.deepEqual(errors, []);
+});
+
+test("a fixed sense cannot be overridden by unrelated nouns, verbs or examples", async (t) => {
+  const { page, next, respond, quotes, errors } = await openDeck(t, ["soil", "plant", "cake"]);
+  await respond("oxford", oxfordResponse("soil_1", "soil", "noun", [
+    ["country", "a nation's territory", "They visited foreign soil."]
+  ]));
+  await respond("cambridge", { word: "soil", definition: [
+    { pos: "verb", text: "cover plants with earth", example: [{ text: "I soil the plants." }] },
+    { pos: "noun", text: "a nation's territory", example: [{ text: "She returned to native soil." }] }
+  ] });
+  await respond("collins", { collins: { collins_entries: [
+    collinsGroup("soil", ["N", "a nation's territory", "The team won on home soil."])
+  ] } });
+  for (const name of ["webster", "longman"]) await respond(name, "", 404);
+  assert.equal(await page.locator("#card-definitions dd").count(), 0);
+  assert.equal(await page.locator("#card-lookups a").count(), 5);
+  await next();
+  assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "plant_1");
+  await respond("cambridge", { word: "plant", definition: [
+    { pos: "verb [T]", text: "put roots into soil to grow leaves", example: [{ text: "Please plant these bulbs." }] },
+    { pos: "noun", text: "an industrial building", example: [{ text: "The plant closed." }] },
+    { pos: "n.", text: "a living thing with roots and leaves", example: [
+      { text: "Our plantation is green." }, { text: "These plants need sunshine." }
+    ] }
+  ] });
+  assert.deepEqual(await quotes(), ["These plants need sunshine."]);
+  await next();
+  await respond("cambridge", { word: "cake", definition: [
+    { pos: "noun", text: "a block of soap", example: [{ text: "I bought a cake of soap." }] },
+    { pos: "noun", text: "a sweet food containing flour and sugar", example: [{ text: "I love this cake." }] },
+    { pos: "noun", text: "a sweet baked food containing flour, sugar and eggs", example: [{ text: "a cake" }] }
+  ] });
+  assert.deepEqual(await quotes(), ["I love this cake."]);
+  assert.equal(await page.locator("#card-definitions dd").innerText(), "a sweet food containing flour and sugar");
+  assert.deepEqual(errors, []);
+});
+
+test("unmatched first senses require three agreeing dictionaries of the right part of speech", async (t) => {
+  const { page, respond, quotes, next, previous, errors } = await openDeck(t, ["monkey", "soil"]);
+  await respond("cambridge", { word: "monkey", definition: [
+    { pos: "noun", text: "an animal that climbs trees", example: [{ text: "We saw monkeys." }] }
+  ] });
+  await respond("oxford", oxfordResponse("monkey_1", "monkey", "noun", [
+    ["", "an animal that lives in trees", "A monkey jumped."]
+  ]));
+  await respond("webster", '<link rel="canonical" href="' + webster + 'monkey">' +
+    websterEntry(1, "monkey", "verb", "an animal that lives in trees", "Do not monkey around."));
+  await respond("longman", '<div class="ldoceEntry"><span class="HWD">monkey</span><span class="POS">noun</span>' +
+    '<div class="Sense"><span class="DEF">a mischievous child</span><span class="EXAMPLE">You little monkey!</span></div></div>');
+  assert.deepEqual(await quotes(), []);
+  await respond("collins", { collins: { collins_entries: [
+    collinsGroup("monkey", ["N-COUNT", "an animal often seen in a tree", "A monkey took the fruit."])
+  ] } });
+  assert.deepEqual(await page.locator("#card-definitions dt").allTextContents(), ["Oxford", "Cambridge", "Collins"]);
+  assert.deepEqual(await quotes(), ["A monkey jumped.", "We saw monkeys.", "A monkey took the fruit."]);
+  assert.equal(await page.locator("#card-lookups a").count(), 2);
+  await next();
+  const before = await page.evaluate(() => calls.length);
+  await previous();
+  assert.equal(await page.evaluate(() => calls.length), before + 2);
+  assert.deepEqual(await quotes(), ["A monkey jumped.", "We saw monkeys.", "A monkey took the fruit."]);
+  assert.deepEqual(errors, []);
+});
+
+test("two weak matches or a conflict with a confirmed sense keep the lookup links", async (t) => {
+  const { page, respond, quotes, next, previous, errors } = await openDeck(t, ["monkey", "horse"]);
+  const weakPair = async () => {
+    await respond("cambridge", { word: "monkey", definition: [
+      { pos: "noun", text: "a mischievous child", example: [{ text: "You little monkey!" }] }
+    ] });
+    await respond("oxford", oxfordResponse("monkey_1", "monkey", "noun", [
+      ["", "a mischievous child", "He is a little monkey."]
+    ]));
+    await respond("longman", "", 404);
+  };
+  await weakPair();
+  await respond("webster", "", 404);
+  await respond("collins", null, 404);
+  assert.deepEqual(await quotes(), []);
+  assert.equal(await page.locator("#card-lookups a").count(), 5);
+  await next();
+  // The scientific gloss and the learner dictionaries agree on animal + ride/riding.
+  await respond("webster", '<link rel="canonical" href="' + webster + 'horse">' +
+    websterEntry(1, "horse", "noun", "a domesticated hoofed animal for riding"));
+  await respond("cambridge", { word: "horse", definition: [
+    { pos: "noun", text: "an animal that people ride", example: [{ text: "We rode horses." }] }
+  ] });
+  await respond("collins", { collins: { collins_entries: [
+    collinsGroup("horse", ["N-COUNT", "an animal you can ride", "They own a horse."])
+  ] } });
+  for (const name of ["oxford", "longman"]) await respond(name, "", 404);
+  assert.deepEqual(await quotes(), ["We rode horses.", "They own a horse."]);
+  assert.equal(await page.locator("#card-definitions dd").count(), 3);
+  await previous();
+  await weakPair();
+  await respond("collins", { collins: { collins_entries: [
+    collinsGroup("monkey", ["N-COUNT", "a mischievous child", "What a monkey!"])
+  ] } });
+  await respond("webster", '<link rel="canonical" href="' + webster + 'monkey">' +
+    websterEntry(1, "monkey", "noun", "a primate with a tail", "A monkey climbed the tree."));
+  assert.deepEqual(await quotes(), ["A monkey climbed the tree."]);
+  assert.equal(await page.locator("#card-lookups a").count(), 4);
+  assert.deepEqual(errors, []);
+});
+
 test("drawing a card blocks the background only while its own requests are outstanding", async (t) => {
   const { page, previous, respond, errors } = await openDeck(t, ["study", "bank (money)", "ability"]);
   const loading = page.locator("#card-loading");

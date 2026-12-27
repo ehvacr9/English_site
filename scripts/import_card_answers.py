@@ -54,13 +54,23 @@ def wordnet_answer(entry, index):
     raise ValueError(f"Missing local note for {entry['word']}")
 
 
+def note_answer(entry, note):
+    answer = {"definition": note["definition"]}
+    if "pos" in note:
+        parts = {part.strip().rstrip(".") for group in entry["groups"] for part in re.split("[,/]", group["pos"])}
+        if note["pos"] not in parts:
+            raise ValueError(f"Invalid part of speech for {entry['word']}: {note['pos']}")
+        answer["pos"] = note["pos"]
+    return answer
+
+
 def build(archive, words, examples):
     notes = json.loads((ROOT / "scripts/card-notes.json").read_text(encoding="utf-8"))
     index = read_glosses(archive, {e["terms"][0].lower() for e in words})
     answers = {}
     for entry in words:
         word = entry["word"]
-        answer = {"definition": notes[word]["definition"]} if word in notes else wordnet_answer(entry, index)
+        answer = note_answer(entry, notes[word]) if word in notes else wordnet_answer(entry, index)
         # An example belongs to a specific entry and a specific dictionary URL.
         if word in examples:
             answer["dictionaryExamples"] = examples[word]

@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from dictionary_examples import DICTIONARIES, check_examples, export_csv, matches_sentence, merge_csv, sources
-from import_card_answers import ROOT, combined_words, data
+from import_card_answers import ROOT, combined_words, data, note_answer
 
 
 class CardAnswersTests(unittest.TestCase):
@@ -34,6 +34,14 @@ class CardAnswersTests(unittest.TestCase):
         notes = json.loads((ROOT / "scripts/card-notes.json").read_text(encoding="utf-8"))
         for word, note in notes.items():
             self.assertEqual(self.answers[word]["definition"], note["definition"], word)
+            self.assertEqual(self.answers[word].get("pos"), note.get("pos"), word)
+
+    def test_note_pos_must_match_the_card(self):
+        soil = next(entry for entry in self.words if entry["word"] == "soil")
+        self.assertEqual(self.answers["soil"]["pos"], "n")
+        self.assertIn("plants", self.answers["soil"]["definition"])
+        with self.assertRaisesRegex(ValueError, "Invalid part of speech for soil"):
+            note_answer(soil, {"definition": "to make dirty", "pos": "v"})
 
     def test_dictionary_examples_match_card_and_source(self):
         self.assertEqual({word: card["dictionaryExamples"] for word, card in self.answers.items()

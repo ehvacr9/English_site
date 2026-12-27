@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="430" viewBox="0 0 560 430">
+  <defs>
+    <path id="star" d="M0-22Q3-3 18 0Q3 3 0 22Q-3 3-18 0Q-3-3 0-22Z"/>
+  </defs>
+  <path fill="#edebff" d="M57 289C20 232 67 176 113 123S228 7 326 27c93 18 77 73 137 113 72 48 79 150 15 202-74 60-354 50-421-53Z"/>
+  <ellipse cx="274" cy="365" rx="241" ry="19" fill="#dfdcf6"/>
+  <g fill="none" stroke="#373350" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+    <!-- Sprig behind the books -->
+    <path d="M125 319Q46 257 51 181M85 274Q47 229 15 231M75 258Q56 217 82 192" stroke="#346960"/>
+    <g fill="#66b49e" stroke="#346960" stroke-width="2.5">
+      <path d="M54 218Q17 197 27 155Q67 177 54 218Z"/>
+      <path d="M66 240Q55 203 87 177Q97 222 66 240Z" fill="#98d4b8"/>
+      <path d="M74 266Q23 268 12 225Q53 225 74 266Z"/>
+      <path d="M93 284Q69 252 103 216Q115 259 93 284Z"/>
+      <path d="M121 314Q75 325 42 287Q87 278 121 314Z" fill="#98d4b8"/>
+    </g>
+    <!-- Two hardcovers and a cloth bookmark -->
+    <path d="M104 291H380q7 0 7 8v5l-5 20 5 30v6q0 6-7 6H104c-45 0-45-75 0-75Z" fill="#7668db"/>
+    <path d="M170 301H385c-10 13-10 41 0 55H170c-28 0-28-55 0-55Z" fill="#fffaf0"/>
+    <path d="M168 308Q155 331 170 347h210q1 5 5 9H170c-28 0-28-55 0-55h215l-4 7Z" fill="#ede5d8" stroke="none"/>
+    <path d="M170 301H385m0 55H170c-28 0-28-55 0-55" stroke-width="2.7"/>
+    <path d="M176 316h111m23 0h54m-163 13h166m-195 13h78" stroke="#c4b8b4" stroke-width="2.3"/>
+    <path d="M114 300c-24 6-23 48 0 55m12-55c-24 6-23 48 0 55" stroke="#c4baff" stroke-width="4"/>
+    <path d="M290 328h39l-6 63-17-13-22 10Z" fill="#f47b69"/>
+    <path d="M286 329h49" stroke-width="3"/>
+    <g transform="rotate(-3 241 268)">
+      <path d="M101 231h242c43 0 43 66 0 66H100q-6 0-6-6v-5l8-20-8-25v-4q0-6 7-6Z" fill="#ffbf54"/>
+      <path d="M96 241h210c25 0 25 45 0 45H96q10-21 0-45Z" fill="#fffcf1"/>
+      <path d="M103 249h185m-186 25h73m15 0h114M119 261h148" stroke="#d3c5aa" stroke-width="2.1"/>
+      <path d="M339 240q29 21 0 48" stroke="#fff2bf" stroke-width="5"/>
+    </g>
+    <!-- Illustrated flashcards -->
+    <g transform="rotate(6 229 174)">
+      <rect x="115" y="73" width="232" height="151" rx="15" fill="#a699f2"/>
+      <path d="M345 111v92q0 18-15 18H132" stroke="#7765cf" stroke-width="4"/>
+    </g>
+    <g transform="rotate(-8 219 157)">
+      <rect x="98" y="78" width="244" height="154" rx="14" fill="#dad3fb"/>
+      <rect x="93" y="72" width="244" height="154" rx="14" fill="#fffef9"/>
+      <path d="M109 100h211" stroke="#ebe1dc" stroke-width="2"/>
+      <text x="214" y="172" text-anchor="middle" font-size="65" font-weight="bold" font-family="Georgia, 'Times New Roman', serif" font-style="italic" letter-spacing="-3" stroke="none" fill="#5548b5">Hello!</text>
+      <path d="M136 190q71-12 154-1" stroke="#ffcb5b" stroke-width="7"/>
+      <path d="M158 199q38-7 82-5" stroke="#ffcb5b" stroke-width="3"/>
+      <path d="M119 72V57q0-12 12-12t12 12v43q0 8-8 8t-8-8V63" stroke-width="5" stroke="#534c87"/>
+      <path d="M123 59q0-8 7-9" stroke="#b7b1ef" stroke-width="2"/>
+    </g>
+    <!-- Coffee -->
+    <path d="M412 188C375 161 440 146 407 112M443 183c-19-21 20-33 6-56" stroke="#a79cdb" stroke-width="5"/>
+    <path d="M463 249c79-44 99 70 0 84l1-20c55-8 54-70 4-43Z" fill="#72bda9"/>
+    <path d="M341 231h148l-8 88q-5 44-37 46h-57q-32 0-38-47Z" fill="#99dbc6"/>
+    <path d="M477 244q-1 99-26 110-8 4-47 8h40q31 0 34-41l9-84Z" stroke="none" fill="#72bda9"/>
+    <ellipse cx="415" cy="231" rx="74" ry="19" fill="#d6f5e9"/>
+    <ellipse cx="415" cy="232" rx="62" ry="12.5" fill="#96613d" stroke-width="2.5"/>
+    <path d="M373 231q10-6 33-6m13 0 6 1" stroke="#f8c987"/>
+    <path d="M358 262l3 34" stroke="#ddfff3" stroke-width="5"/>
+    <g fill="#35314e" stroke="none">
+      <ellipse cx="391" cy="293" rx="4.3" ry="6.5"/>
+      <ellipse cx="437" cy="293" rx="4.3" ry="6.5"/>
+    </g>
+    <path d="M403 302q11 13 22 0" stroke-width="3.7"/>
+    <path d="M379 305h7m56 0h7" stroke="#f39c8e" stroke-width="6"/>
+    <!-- Pencil -->
+    <g transform="translate(106 390) rotate(-9)" stroke-width="2.4">
+      <path d="M0-9h148l32 9-32 9H0q-8-9 0-18Z" fill="#ffe1b5"/>
+      <path d="M7-9h141l-5 5 5 4-5 5 5 4H7Z" fill="#ffbf54"/>
+      <path d="M15 0h125" stroke="#df8638" stroke-width="3"/>
+      <path d="M0-9h19V9H0c-10 0-10-18 0-18Z" fill="#ff9a8e"/>
+      <path d="M17-10h12v20H17Z" fill="#eceaf5"/>
+      <path d="m166-4 14 4-14 4Z" fill="#373350"/>
+    </g>
+    <g fill="#ffcb5b" stroke-width="2.4">
+      <use href="#star" transform="translate(67 103) scale(.92)"/>
+      <use href="#star" transform="translate(387 70) scale(1.1)"/>
+      <use href="#star" transform="translate(511 193) scale(.7)"/>
+    </g>
+    <path d="m349 105 10-14m1 25 19-5m-17 18 12 4" stroke="#f38e69" stroke-width="4.5"/>
+    <path d="M28 344h22m-11-11v22m424-245h22m-11-11v22" stroke="#9082dc" stroke-width="4"/>
+    <g stroke="none" fill="#a698ec"><circle cx="90" cy="47" r="5"/><circle cx="519" cy="343" r="4"/><circle cx="300" cy="36" r="4"/></g>
+  </g>
+</svg>

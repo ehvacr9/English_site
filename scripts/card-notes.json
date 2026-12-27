@@ -1031,6 +1031,7 @@
     ]
   },
   "light (from the sun/a lamp)": {
+    "pos": "n",
     "definition": "what lets you see things, coming from the sun or a lamp",
     "examples": [
       "Light came through the curtains."
@@ -1235,6 +1236,7 @@
     ]
   },
   "good": {
+    "pos": "adj",
     "definition": "of a high standard or quality",
     "examples": [
       "That was a good film."
@@ -1259,6 +1261,7 @@
     ]
   },
   "book": {
+    "pos": "n",
     "definition": "a set of written or printed pages joined together",
     "examples": [
       "I borrowed a book."
@@ -1271,6 +1274,7 @@
     ]
   },
   "map": {
+    "pos": "n",
     "definition": "a drawing showing where places are",
     "examples": [
       "We found the lake on the map."
@@ -1289,6 +1293,7 @@
     ]
   },
   "water": {
+    "pos": "n",
     "definition": "the clear liquid that we drink and that fills rivers and seas",
     "examples": [
       "Please bring me some water."
@@ -1547,6 +1552,7 @@
     ]
   },
   "run": {
+    "pos": "v",
     "definition": "to move on foot faster than walking",
     "examples": [
       "I run in the park every morning."
@@ -1613,6 +1619,7 @@
     ]
   },
   "love": {
+    "pos": "n",
     "definition": "a strong feeling of affection",
     "examples": [
       "She has a deep love for her family."
@@ -1623,5 +1630,37 @@
     "examples": [
       "We brought food for the trip."
     ]
+  },
+  "soil": {
+    "pos": "n",
+    "definition": "the layer of earth near the surface of the ground where plants grow"
+  },
+  "plant": {
+    "pos": "n",
+    "definition": "a living thing that grows in soil or water, usually with roots, a stem and leaves"
+  },
+  "seed": {
+    "pos": "n",
+    "definition": "a small part of a plant that can grow into a new plant"
+  },
+  "star": {
+    "pos": "n",
+    "definition": "a celestial body made of hot gas that shines as a point of light in the night sky"
+  },
+  "cloud": {
+    "pos": "n",
+    "definition": "a mass of tiny drops of water or ice suspended in the sky"
+  },
+  "cake": {
+    "pos": "n",
+    "definition": "a sweet food baked with flour, sugar, eggs and other ingredients"
+  },
+  "salt": {
+    "pos": "n",
+    "definition": "white crystals of sodium chloride used to add flavour to food or preserve it"
+  },
+  "fish": {
+    "pos": "n",
+    "definition": "an aquatic animal that lives in water, swims with fins and breathes through gills"
   }
 }

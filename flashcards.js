@@ -89,12 +89,20 @@
     ["bear (deal with)", /\b(accept|deal with|endure|unpleasant|painful)\b/],
     ["bear (animal)", /\b(animals?|mammals?)\b/],
     ["beautiful", /\b(beauty|attractive|aesthetic|pleasure to the senses)\b/],
+    ["cake", /\b(flour|sweet|sugar|baked|baking)\b/],
+    ["cloud", /\b(water|vapou?r|ice|rain|sky)\b/],
+    ["fish", /\b(fins?|gills?|aquatic|vertebrates?|scales|lives? in (?:the )?water)\b/],
     ["friend", /\b(know|like|affection|esteem|enjoy)\b/],
     ["map", /\b(drawing|diagram|earth|flat surface)\b/],
     ["music", /\b(sounds?|melody|rhythm|instruments?)\b/],
+    ["plant", /\b(roots?|leaves|stems?|living (?:thing|organism)|vegetable kingdom|plantae)\b/],
     ["quickly", /\b(fast|rapidly|speedily|speed)\b/],
+    ["salt", /\b(sodium chloride|nacl|seasoning|flavou?r|added to food|preserv(?:e|ing) food)\b/],
     ["school", /\b(children|teaching|educat(?:ed|ion|ional)|instruction)\b/],
+    ["seed", /\b(plants?|germinat\w*|ovule)\b/],
     ["sleep", /\b(rest|asleep|sleep|eyes closed|unconscious)\b/],
+    ["soil", /\b(plants?|crops?|topsoil|(?:top|upper|surface) layer|cultivat\w*|gardening|earth for growing)\b/],
+    ["star", /\b(celestial|luminous|gas(?:es)?|night sky|in space|heavenly body)\b/],
     ["student", /\b(learn(?:er|ing)|studying|school|university|college|enrolled)\b/],
     ["study", /\b(research|examin(?:e|es|ing|ation)|inspection|analysis|critical|consider .+ carefully)\b/],
     ["kind (type)", /\b(types?|sorts?|categor(?:y|ies)|group|class)\b/],
@@ -125,39 +133,45 @@
 
   const aliases = { n: "noun", v: "verb", adj: "adjective", adv: "adverb", prep: "preposition",
     conj: "conjunction", det: "determiner", pron: "pronoun", "modal v": "modal verb",
-    exclam: "interjection", exclamation: "interjection", modal: "modal verb", "auxiliary v": "auxiliary verb" };
+    exclam: "interjection", exclamation: "interjection", modal: "modal verb", "auxiliary v": "auxiliary verb",
+    "transitive verb": "verb", "intransitive verb": "verb", "linking verb": "verb", "ordinal number": "number" };
 
   function partsOfSpeech(pos) {
     if (typeof pos !== "string") return [];
-    return normalize(pos).split(/[,/]/).map((part) => {
-      const key = part.trim().replace(/\.$/, "");
+    // Remove usage labels before splitting, e.g. "noun [C/U]" or "verb (2)".
+    return normalize(pos).replace(/\s*\[[^\]]*\]/g, "").split(/[,/]/).map((part) => {
+      const key = part.trim().replace(/\s*\(\d+\)$/, "").replace(/\.$/, "");
       return aliases[key] || key;
     });
   }
 
-  // A few local notes describe only one of the parts of speech on the card.
-  const noteParts = new Map([
-    ["light (from the sun/a lamp)", "noun"], ["good", "adjective"], ["water", "noun"],
-    ["map", "noun"], ["book", "noun"], ["run", "verb"], ["love", "noun"]
-  ]);
+  function regularPlural(term) {
+    if (!/^[a-z]+$/.test(term) || /(?:s|f|fe|o)$/.test(term)) return;
+    if (/[^aeiou]y$/.test(term)) return term.slice(0, -1) + "ies";
+    return term + (/(?:ch|sh|x|z)$/.test(term) ? "es" : "s");
+  }
 
   function senseCriteria(entry, term) {
-    const definitionPos = answers[entry.word].pos || noteParts.get(entry.word);
+    const definitionPos = partsOfSpeech(answers[entry.word].pos);
     const word = normalize(term);
     const parts = entry.groups.flatMap(({ pos }) => partsOfSpeech(pos))
-      .filter((part) => !definitionPos || partsOfSpeech(definitionPos).includes(part));
+      .filter((part) => !definitionPos.length || definitionPos.includes(part));
     const capitalized = /^[A-Z]/.test(term);
+    const plural = parts.includes("noun") && regularPlural(term);
+    const pluralPattern = plural && new RegExp("\\b" + plural + "\\b");
     const pattern = new RegExp("\\b" + (capitalized ? term : word).replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
     return {
       hint: senseHints.get(entry.word),
       matchesWord: (headword) => typeof headword === "string" && normalize(headword) === word &&
         (!capitalized || headword.trim() === term),
       matchesPos: (pos) => partsOfSpeech(pos).some((part) => parts.includes(part)),
-      sentence(text) {
+      sentence(text, pos) {
         if (typeof text !== "string") return;
         const sentence = text.trim().replace(/\s+/g, " ");
-        if (sentence.length <= 155 && /^[A-Z].*[.?!]$/.test(sentence) &&
-            !/[<>…]|\.{3}|\(=/.test(sentence) && pattern.test(capitalized ? sentence : normalize(sentence))) return sentence;
+        if (sentence.length > 155 || !/^[A-Z].*[.?!]$/.test(sentence) || /[<>…]|\.{3}|\(=/.test(sentence)) return;
+        const normalized = capitalized ? sentence : normalize(sentence);
+        if (pattern.test(normalized) ||
+            (pluralPattern && pluralPattern.test(normalized) && partsOfSpeech(pos).includes("noun"))) return sentence;
       }
     };
   }
@@ -189,10 +203,21 @@
     "are was were has have had having been being can may will would not used you your they their them its " +
     "other some such often usually especially very more something someone somebody things thing person people").split(" "));
 
+  function keywordRoot(word) {
+    const singular = word.replace(/([^aeiou])i(?:es|ed)$/, "$1y").replace(/(ss|sh|ch|x|z|gas)es$/, "$1")
+      .replace(/^([a-z]{2,}[^s])s$/, "$1");
+    const stem = singular.replace(/^([a-z]{3,})(?:ed|ing)$/, "$1");
+    if (stem === singular) return singular;
+    // Common spelling changes, e.g. running -> run, riding -> ride, growing -> grow.
+    if (/([bdgmnprt])\1$/.test(stem)) return stem.slice(0, -1);
+    if (/^[^aeiou]+[aeiou][^aeiouwxy]$/.test(stem)) return stem + "e";
+    return stem;
+  }
+
   function keywords(definition) {
     return new Set((normalize(definition).match(/[a-z]{3,}/g) || [])
       .filter((word) => !commonWords.has(word))
-      .map((word) => word.replace(/^([a-z]{3,})(ed|s)$/, "$1")));
+      .map(keywordRoot));
   }
 
   function matchSense(entry, term, senses) {
@@ -202,6 +227,7 @@
     for (const word of keywords(term)) words.delete(word);
     let bestScore = 0;
     let best;
+    let first;
     for (const sense of senses) {
       if (!criteria.matchesPos(sense?.pos) || typeof sense.text !== "string") continue;
       const definition = sense.text.replace(/\s+/g, " ").trim().replace(/\s*:$/, "");
@@ -209,25 +235,35 @@
       const context = (sense.heading || "") + " " + definition;
       if (criteria.hint && !criteria.hint.test(normalize(context))) continue;
       if (entry.word === "bank (money)" && /\b(gambling|games?|chips|casino)\b/i.test(definition)) continue;
-      const score = (criteria.hint ? 1 : 0) + [...keywords(context)].filter((word) => words.has(word)).length;
+      const overlap = [...keywords(context)].filter((word) => words.has(word)).length;
+      // Prefer a complete sense/example pair over a wordier version of the same strong match.
+      const score = criteria.hint ? 1 + Math.min(4, overlap) : overlap;
       // Never borrow an example from a weaker sense just to fill a gap.
-      if (!score || score < bestScore || (score === bestScore && best?.sentence)) continue;
+      if ((!score && first) || score < bestScore || (score === bestScore && best?.sentence)) continue;
       let sentence;
       if (Array.isArray(sense.example)) {
         for (const example of sense.example) {
-          sentence = criteria.sentence(example?.text);
+          sentence = criteria.sentence(example?.text, sense.pos);
           if (sentence) break;
         }
+      }
+      // A WordNet gloss may describe a rare sense. Never accept a first sense on its own.
+      if (!score) {
+        first = { definition, sentence, needsSupport: true };
+        continue;
       }
       if (score === bestScore && !sentence) continue;
       bestScore = score;
       best = { definition, sentence };
     }
-    return best;
+    if (best) return best;
+    const answer = answers[entry.word];
+    if (answer.pos && !answer.dictionaryExamples && !criteria.hint && entry.word === term && /^[a-z-]+$/.test(term)) {
+      return first;
+    }
   }
 
   const oxfordBase = "https://www.oxfordlearnersdictionaries.com/definition/english/";
-  const oxfordParts = { "linking verb": "verb", "ordinal number": "number" };
 
   function liveLink(entry, group) {
     if (["Cambridge", "Longman", "Collins", "Merriam-Webster"].includes(group[0]?.name)) return group[0];
@@ -238,7 +274,7 @@
     const links = group.filter(({ name, url, pos }) => {
       if (name !== "Oxford" || !url.startsWith(oxfordBase) || !/^[a-z0-9_-]+$/.test(url.slice(oxfordBase.length))) return false;
       const part = pos.replace(/ \d+$/, "");
-      return criteria.matchesPos(oxfordParts[part] || part);
+      return criteria.matchesPos(part);
     });
     const numbered = entry.word.match(/^[a-z]+\d+\b/i)?.[0];
     if (numbered) {
@@ -271,7 +307,7 @@
       const heading = sense.closest(".shcut-g")?.querySelector(".shcut")?.textContent || "";
       const examples = sense.querySelectorAll(":scope > .examples > li > .x");
       senses.push({
-        pos: oxfordParts[pos] || pos,
+        pos,
         heading, text: definition.textContent,
         example: Array.from(examples, (node) => ({ text: node.textContent }))
       });
@@ -333,8 +369,7 @@
     const senses = [];
     for (const section of page.querySelectorAll('.entry-word-section-container[id^="dictionary-entry-"]')) {
       if (!criteria.matchesWord(section.querySelector(".entry-header .hword")?.textContent)) continue;
-      const part = section.querySelector(".entry-header .parts-of-speech")?.textContent;
-      const pos = part?.trim().replace(/\s*\(\d+\)$/, "");
+      const pos = section.querySelector(".entry-header .parts-of-speech")?.textContent;
       if (!criteria.matchesPos(pos)) continue;
       // A .dt can contain a more specific .sdsense with its own definition and examples.
       for (const node of section.querySelectorAll(".vg .sense :is(.dt, .sdsense) > .dtText")) {
@@ -396,16 +431,21 @@
     if (loading.open) loading.close();
   }
 
+  function publishSense(entry, anchor, link, { definition, sentence }) {
+    const sense = { definition, sentence };
+    senseCache.set(link.name + ":" + entry.word, sense);
+    showSense(anchor, sense, providers[link.name].source?.(link));
+  }
+
   async function loadSense(entry, anchor, link) {
     if (!window.fetch || !window.AbortController) return;
     const provider = providers[link.name];
     const url = provider.url(link);
     if (!url) return;
-    const key = link.name + ":" + entry.word;
-    const source = provider.source?.(link);
-    if (senseCache.has(key)) {
-      showSense(anchor, senseCache.get(key), source);
-      return;
+    const cached = senseCache.get(link.name + ":" + entry.word);
+    if (cached) {
+      showSense(anchor, cached, provider.source?.(link));
+      return cached;
     }
     if (provider.retryAt > Date.now()) return;
     const controller = new AbortController();
@@ -426,15 +466,40 @@
       const body = type === "application/json" ? await response.json() : await response.text();
       if (controller.signal.aborted || !anchor.isConnected) return;
       const result = provider.parse(body, entry, link);
-      if (result) {
-        senseCache.set(key, result);
-        showSense(anchor, result, source);
-      }
+      if (result && !result.needsSupport) publishSense(entry, anchor, link, result);
+      return result;
     } catch {
       // The lookup link remains usable when offline, blocked, or navigating away.
     } finally {
       clearTimeout(timer);
       finishLookup(controller);
+    }
+  }
+
+  // Fill gaps only when three dictionaries share the same two meaningful words.
+  // Require an already matched sense to participate if one is available.
+  async function loadDictionaries(entry, lookups) {
+    const results = await Promise.all(lookups.map(({ anchor, link }) => loadSense(entry, anchor, link)));
+    if (!results.some((result) => result?.needsSupport)) return;
+    const ignore = new Set([...keywords(entry.terms[0]), "one", "two", "etc", "also", "part", "kind", "type",
+      "small", "large", "make", "made", "way", "form", "any", "many", "place", "like", "example"]);
+    const rows = [];
+    for (const [index, result] of results.entries()) {
+      if (!result) continue;
+      const { anchor, link } = lookups[index];
+      if (!anchor.isConnected) return;
+      const words = keywords(result.definition);
+      for (const word of ignore) words.delete(word);
+      rows.push({ anchor, link, result, words });
+    }
+    const matched = rows.some((row) => !row.result.needsSupport);
+    for (const row of rows) {
+      if (!row.result.needsSupport) continue;
+      const peers = rows.filter((peer) => peer !== row);
+      const supported = peers.some((a, i) => peers.slice(i + 1).some((b) =>
+        (!matched || !a.result.needsSupport || !b.result.needsSupport) &&
+        [...row.words].filter((word) => a.words.has(word) && b.words.has(word)).length >= 2));
+      if (supported) publishSense(entry, row.anchor, row.link, row.result);
     }
   }
 
@@ -465,7 +530,7 @@
       }
     }
     $("card-lookups").replaceChildren(links);
-    for (const { anchor, link } of lookups) loadSense(entry, anchor, link);
+    loadDictionaries(entry, lookups);
   }
 
   function render() {
