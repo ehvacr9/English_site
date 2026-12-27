@@ -6,14 +6,15 @@
   <meta name="theme-color" content="#7772e8">
   <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，直接查看英文釋義、辭典例句與查詢連結，還能朗讀單字和例句。">
   <title>單字卡｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=home-1">
+  <link rel="stylesheet" href="./styles.css?v=word-lookup-1">
   <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
   <script src="./longman-words.js?v=libraries-1" defer></script>
   <script src="./wordlist-membership.js?v=libraries-1" defer></script>
   <script src="./vocabulary.js?v=combined-1" defer></script>
   <script src="./card-answers.js?v=sense-matching-2" defer></script>
-  <script src="./flashcards.js?v=sense-matching-2" defer></script>
+  <script src="./word-lookup.js?v=word-lookup-1" defer></script>
+  <script src="./flashcards.js?v=word-lookup-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -82,6 +83,15 @@
       </aside>
       <footer class="footer"><span><strong>Daily English</strong> · 單字卡</span><a href="./library.html">前往常用詞彙庫</a></footer>
     </main>
+  </div>
+  <span id="lookup-hint" hidden>開啟字典選單</span>
+  <div id="word-lookup" role="dialog" aria-labelledby="lookup-title" aria-describedby="lookup-note" hidden>
+    <div class="lookup-header">
+      <div id="lookup-title">查詢 <strong id="lookup-term" lang="en"></strong></div>
+      <button id="lookup-close" type="button" aria-label="關閉字典選單">×</button>
+    </div>
+    <div id="lookup-links"></div>
+    <p id="lookup-note">另開分頁查詢，收錄情況依各家辭典而定。</p>
   </div>
   <dialog id="card-loading" aria-labelledby="loading-label">
     <span class="loading-spinner" aria-hidden="true"></span>

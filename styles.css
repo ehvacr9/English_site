@@ -144,6 +144,35 @@ html:has(#card-loading[open]){overflow:hidden}
 .dictionary-definition{margin:0;color:#202a40;font:1.25rem/1.6 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
 .dictionary-example blockquote{display:flex;align-items:flex-start;gap:6px;margin:0;padding-left:12px;border-left:3px solid #d5cdf7;color:#495370;font-family:Georgia,"Times New Roman",serif;font-size:1.1875rem;line-height:1.6;overflow-wrap:anywhere}
 .dictionary-example blockquote span{padding-block:6px}
+/* Keep the original text metrics, spacing and punctuation in each card field. */
+.flashcard .lookup-word{
+  appearance:none;display:inline-block;vertical-align:baseline;max-width:100%;min-height:0;
+  margin:0;padding:0;border:0;border-radius:3px;background:transparent;color:inherit;
+  font:inherit;letter-spacing:inherit;text-align:inherit;overflow-wrap:anywhere;user-select:text
+}
+.flashcard-word .lookup-word{text-decoration:underline dotted #b5aedb .045em;text-underline-offset:.14em}
+.flashcard .lookup-word:hover,.flashcard .lookup-word[aria-expanded=true],.flashcard .lookup-word:focus-visible{
+  color:#493aaa;background:#eae6ff;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em
+}
+.flashcard .lookup-word:focus-visible{outline:3px solid #6255cf;outline-offset:2px}
+.dictionary-example blockquote>span{min-width:0}
+#word-lookup{
+  position:fixed;z-index:20;inset:auto;width:22rem;max-width:calc(100vw - 20px);
+  max-height:calc(100vh - 20px);overflow:auto;overscroll-behavior:contain;
+  border:1px solid #dcd7ef;border-radius:16px;background:white;color:var(--ink);
+  box-shadow:0 10px 36px #28234526,0 2px 6px #2823450d;padding:8px
+}
+.lookup-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:10px}
+#lookup-title{color:var(--muted);font-size:.9375rem;line-height:1.4}
+#lookup-term{font-family:Georgia,"Times New Roman",serif;font-size:1.375rem;color:#352f62;margin-left:4px}
+#lookup-close{flex:none;width:44px;min-height:44px;border:0;padding:0;background:transparent;font-size:1.5rem;color:var(--muted)}
+#lookup-links{margin:4px 0;border-block:1px solid var(--line);padding:4px 0}
+#lookup-links a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;
+  border-radius:8px;color:#51409a;font-size:1rem;font-weight:500;line-height:1.45;min-height:44px}
+#lookup-links a::after{content:"↗";font-size:1.125rem;line-height:1}
+#lookup-links a:hover,#lookup-close:hover,#lookup-links a:focus-visible{background:#f1efff}
+#word-lookup :focus-visible{outline-offset:-2px}
+#lookup-note{margin:8px 10px 6px;color:var(--muted);font-size:.875rem;line-height:1.5}
 .example-audio{flex:0 0 44px;min-height:44px;margin-left:auto;background:#f1eefc;border:0;color:#51409a;padding:5px}
 .example-audio:hover:not(:disabled){background:#e6e0fa;color:#5147a7}
 .flashcard-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0 0}

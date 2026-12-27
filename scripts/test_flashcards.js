@@ -73,10 +73,12 @@ const bank = {
 async function openDeck(t, words) {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 }, offline: true });
+  await context.route(/^https?:/, route => route.request().isNavigationRequest()
+    ? route.fulfill({ contentType: "text/plain", body: "test" }) : route.abort());
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("https://**", (route) => route.abort());
   await page.addInitScript((words) => {
     // Keep the site's actual entries, definitions and links, in a short fixed deck.
     let vocabulary;
@@ -116,6 +118,136 @@ async function openDeck(t, words) {
   return { page, click, next, previous, respond, quotes, oxfordLookup, errors };
 }
 
+test("lookup preserves English text, addresses, pronunciation and existing source links", async (t) => {
+  const { page, respond, quotes, errors } = await openDeck(t, ["bank (money)"]);
+  const definition = "A financial institution for IT in May. Visit https://example.org/path?q=bank, www.example.org or info@example.org.";
+  const sentence = "I can’t visit the bank at five o'clock — I'll try a well-known café.";
+  await respond("cambridge", { word: "bank", definition: [
+    { pos: "noun", text: definition, example: [{ text: sentence }] }
+  ] });
+  assert.equal(await page.locator("h2#card-word").textContent(), "bank (money)");
+  const meaning = page.locator("#card-definitions dd");
+  assert.equal(await meaning.textContent(), definition);
+  assert.deepEqual(await quotes(), [sentence]);
+  assert.deepEqual(await meaning.locator(".lookup-word").allTextContents(),
+    ["A", "financial", "institution", "for", "IT", "in", "May", "Visit", "or"]);
+  assert.equal(await page.locator("a .lookup-word, button .lookup-word, dt .lookup-word, h3 .lookup-word").count(), 0);
+  const example = page.locator("blockquote");
+  const links = page.locator("#lookup-links a");
+  const before = await page.evaluate(() => calls.length);
+  for (const [container, value, encoded] of [
+    [meaning, "May", "May"], [meaning, "IT", "IT"], [example, "can’t", "can%27t"],
+    [example, "o'clock", "o%27clock"], [example, "I'll", "I%27ll"],
+    [example, "well-known", "well-known"], [example, "café", "caf%C3%A9"]
+  ]) {
+    const button = container.getByRole("button", { name: value, exact: true });
+    await button.click();
+    assert.equal(await page.locator("#lookup-term").textContent(), value);
+    const urls = await links.evaluateAll(nodes => nodes.map(node => node.href));
+    assert.deepEqual(urls, [
+      "https://www.oxfordlearnersdictionaries.com/search/english/?q=" + encoded,
+      "https://dictionary.cambridge.org/search/english/direct/?q=" + encoded,
+      "https://www.ldoceonline.com/search/english/direct/?q=" + encoded,
+      "https://www.collinsdictionary.com/search/?dictCode=english&q=" + encoded,
+      "https://www.merriam-webster.com/dictionary/" + encoded
+    ]);
+    await page.keyboard.press("Escape");
+    assert(await button.evaluate(el => el === document.activeElement));
+  }
+  assert.equal(await page.evaluate(() => calls.length), before);
+  await page.locator(".example-audio").click();
+  assert.deepEqual(await page.evaluate(() => spoken), [sentence, "en-US"]);
+  const source = page.locator("#card-quotes a");
+  assert.equal(await source.getAttribute("href"), "https://dictionary.cambridge.org/dictionary/english/bank");
+  assert.equal(await source.getAttribute("target"), "_blank");
+  assert.deepEqual(errors, []);
+});
+
+test("lookup supports keyboard focus, five independent new tabs and the original citation", async (t) => {
+  const { page, errors } = await openDeck(t, ["ability"]);
+  const trigger = page.getByRole("heading", { level: 2 }).getByRole("button", { name: "ability" });
+  const panel = page.getByRole("dialog", { name: "查詢 ability" });
+  const links = panel.getByRole("link");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+  assert.equal(await panel.isVisible(), true);
+  assert.deepEqual(await links.allTextContents(), ["Oxford Learner's Dictionaries", "Cambridge Dictionary",
+    "Longman Dictionary", "Collins Dictionary", "Merriam-Webster Dictionary"]);
+  const focused = locator => locator.evaluate(el => el === document.activeElement);
+  assert(await focused(links.first()));
+  await page.keyboard.press("ArrowDown");
+  assert(await focused(links.nth(1)));
+  await page.keyboard.press("Tab");
+  assert(await focused(links.nth(2)));
+  await page.keyboard.press("Escape");
+  assert(await focused(trigger));
+  assert(await trigger.evaluate(el => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none"));
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  await page.keyboard.press("Space");
+  await page.locator("#lookup-close").click();
+  assert(await focused(trigger));
+  await trigger.click();
+  await page.locator(".flashcard-toolbar").click({ position: { x: 5, y: 8 } });
+  assert.equal(await panel.isVisible(), false);
+
+  const originalURL = page.url();
+  const verifyTab = async link => {
+    const expected = await link.getAttribute("href");
+    const opened = page.context().waitForEvent("page", { timeout: 5000 });
+    await link.click();
+    const tab = await opened;
+    await tab.waitForLoadState("domcontentloaded");
+    assert.equal(tab.url(), expected);
+    assert.equal(await tab.evaluate(() => window.opener), null);
+    await tab.close();
+    assert.equal(page.url(), originalURL);
+    assert.equal(await panel.isVisible(), false);
+  };
+  for (let i = 0; i < 5; i++) {
+    await trigger.click();
+    const link = links.nth(i);
+    assert.equal(await link.getAttribute("rel"), "noopener noreferrer");
+    await verifyTab(link);
+  }
+  await verifyTab(page.locator("#card-quotes a").first());
+  assert.deepEqual(errors, []);
+});
+
+test("lookup stays within the viewport, follows moving words and closes on card changes", async (t) => {
+  const { page, next, previous, respond, errors } = await openDeck(t, ["ability", "ice cream"]);
+  const panel = page.locator("#word-lookup");
+  const button = page.locator("blockquote .lookup-word").first();
+  const checkBounds = async () => {
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const rect = await panel.boundingBox();
+    const viewport = page.viewportSize();
+    assert(rect && rect.x >= 0 && rect.y >= 0);
+    assert(rect.x + rect.width <= viewport.width + 1 && rect.y + rect.height <= viewport.height + 1);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  };
+  for (const [width, height] of [[320, 640], [390, 844], [430, 900], [740, 340], [1366, 900]]) {
+    await page.setViewportSize({ width, height });
+    await button.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await button.click();
+    await checkBounds();
+    await page.evaluate(() => window.scrollBy(0, 40));
+    await checkBounds();
+    await page.setViewportSize({ width: width + 10, height: height + 5 });
+    await checkBounds();
+    await page.keyboard.press("Escape");
+  }
+  await button.click();
+  await next();
+  assert.equal(await panel.isVisible(), false);
+  for (const name of ["oxford", "cambridge", "longman", "collins", "webster"]) await respond(name, null, 404);
+  await page.locator("#card-word .lookup-word").click();
+  assert.match(await page.locator("#lookup-links a").last().getAttribute("href"), /\/ice%20cream$/);
+  await previous();
+  assert.equal(await panel.isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
 test("flashcards match dictionary examples, preserve links and cancel stale lookups", async (t) => {
   const { page, click, next, previous, respond, quotes, oxfordLookup, errors } =
     await openDeck(t, ["bank (money)", "bank (river)", "study", "ice cream", "ability"]);
@@ -153,7 +285,7 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   const names = ["Oxford", "Cambridge", "Longman", "Collins", "Merriam-Webster"];
   assert.deepEqual(await page.locator("#card-definitions dt").allTextContents(), names);
   assert.deepEqual(await page.locator("#card-quotes a").allTextContents(), names.map(name => name + " ↗"));
-  assert.equal(await page.locator("#card-quotes .dictionary-definition, #card-definitions blockquote, #card-definitions button").count(), 0);
+  assert.equal(await page.locator("#card-quotes .dictionary-definition, #card-definitions blockquote, #card-definitions .example-audio").count(), 0);
   assert.ok(await page.evaluate(() => document.querySelector("#card-definitions").getBoundingClientRect().bottom <=
     document.querySelector("#examples-heading").getBoundingClientRect().top));
   const collinsQuote = page.locator('.dictionary-example:has(a[href*="www.collinsdictionary.com"]) blockquote');
@@ -161,13 +293,13 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   assert.equal(await page.locator("#collins-source").getAttribute("href"), await collinsQuote.getAttribute("cite"));
   assert.equal(await page.locator("blockquote").first().getAttribute("cite"), oxford + "bank_1");
   await click('input[value="en-GB"]');
-  await click(".dictionary-example:first-child button");
+  await click(".dictionary-example:first-child .example-audio");
   assert.deepEqual(await page.evaluate(() => window.spoken), ["I called the bank.", "en-GB"]);
-  await click(".dictionary-example:nth-child(2) button");
+  await click(".dictionary-example:nth-child(2) .example-audio");
   assert.deepEqual(await page.evaluate(() => window.spoken), ["The bank is closed.", "en-GB"]);
-  await click('.dictionary-example:has(a[href*="www.collinsdictionary.com"]) button');
+  await click('.dictionary-example:has(a[href*="www.collinsdictionary.com"]) .example-audio');
   assert.deepEqual(await page.evaluate(() => window.spoken), ["My bank is open.", "en-GB"]);
-  await click('.dictionary-example:has(a[href*="www.merriam-webster.com"]) button');
+  await click('.dictionary-example:has(a[href*="www.merriam-webster.com"]) .example-audio');
   assert.deepEqual(await page.evaluate(() => window.spoken), ["My bank opens at nine.", "en-GB"]);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
 

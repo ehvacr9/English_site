@@ -12,6 +12,10 @@
   }
 
   const { dictionaryLinks, membership, normalize } = window.vocabulary;
+  const wordLookup = window.wordLookup || {
+    setText(element, text) { element.textContent = text; },
+    close() {}
+  };
   const entries = [...pool];
   function shuffle() {
     for (let i = entries.length - 1; i > 0; i--) {
@@ -44,7 +48,7 @@
     quote.cite = source;
     const text = document.createElement("span");
     text.lang = "en";
-    text.textContent = sentence;
+    wordLookup.setText(text, sentence);
     const audio = document.createElement("button");
     audio.type = "button";
     audio.className = "example-audio";
@@ -73,7 +77,7 @@
       const meaning = document.createElement("dd");
       meaning.className = "dictionary-definition";
       meaning.lang = "en";
-      meaning.textContent = definition;
+      wordLookup.setText(meaning, definition);
       insertDictionaryRow($("card-definitions"), anchor.dataset.order, label, meaning);
     }
     // Keep a saved example and its original citation when the definition arrives.
@@ -534,6 +538,7 @@
   }
 
   function render() {
+    wordLookup.close();
     for (const controller of pendingLookups) controller.abort();
     if (speechAvailable) window.speechSynthesis.cancel();
     const entry = entries[currentIndex];
@@ -541,7 +546,7 @@
     $("collins-source").href = providers.Collins.source({ term: entry.terms[0] });
     $("card-sources").textContent = [included.oxford && "Oxford 3000", included.longman && "Longman 3000"]
       .filter(Boolean).join(" · ");
-    $("card-word").textContent = entry.word.replace(", ", " / ");
+    wordLookup.setText($("card-word"), entry.word.replace(", ", " / "), entry.word === entry.terms[0]);
     $("card-pos").textContent = entry.groups.map((group) => group.pos).join(" · ");
     $("card-counter").textContent = `${currentIndex + 1} / ${entries.length.toLocaleString("zh-TW")}`;
     renderLinks(entry);

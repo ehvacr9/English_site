@@ -28,7 +28,7 @@ jobs:
       - name: Prepare site
         run: |
           mkdir _site
-          cp index.html flashcards.html library.html styles.css study-desk.svg vocabulary.js card-answers.js wordnet-license.txt library.js flashcards.js oxford-words.js oxford-links.js longman-words.js wordlist-membership.js The_Oxford_3000.pdf longman_3000_list.pdf _site/
+          cp index.html flashcards.html library.html styles.css study-desk.svg vocabulary.js card-answers.js wordnet-license.txt library.js word-lookup.js flashcards.js oxford-words.js oxford-links.js longman-words.js wordlist-membership.js The_Oxford_3000.pdf longman_3000_list.pdf _site/
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:

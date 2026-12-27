@@ -33,6 +33,10 @@
 
 每張卡片先列出單字、詞性、收錄詞表與發音控制。「Definitions」集中顯示各家英文釋義，「Examples」按相同的辭典順序列出例句及朗讀按鈕。其餘連結集中放在「辭典查詢」。所有內容直接展開。美式與英式口音選項並排顯示，朗讀使用瀏覽器的語音合成，實際口音依裝置支援而定。
 
+點選卡面詞條、定義或例句中的英文單字可開啟[查詞選單](./word-lookup.js)。卡面上的完整詞組可一起查詢，內文的撇號及連字號會保留在單字中。選單只在選擇辭典後才以查詢詞開啟新分頁，各家收錄範圍不同。原有的辭典來源連結和朗讀按鈕仍可直接使用。
+
+用 Tab 移到單字，按 Enter 或空白鍵開啟選單，可用 Tab、方向鍵、Home 和 End 選擇辭典。按 Escape 關閉並回到原單字，也可以點選選單外部關閉。
+
 [card-answers.js](./card-answers.js) 保存離線例句與義項比對資料。[自編筆記](./scripts/card-notes.json) 和 [WordNet 3.0](./wordnet-license.txt) 的釋義只供程式比對，不顯示在卡片上。WordNet 授權聲明保留在資料檔與 [wordnet-license.txt](./wordnet-license.txt)。
 
 ### 辭典釋義與例句
@@ -126,4 +130,4 @@ py scripts\import_oxford_links.py "C:\path\oxford-wordlist.html" --entries "C:\p
 
 ## GitHub Pages
 
-[部署流程](./.github/workflows/pages.yml) 發布三個 HTML 頁面、CSS、首頁插圖、八個 JavaScript 檔、WordNet 授權聲明與兩份 PDF。推送到 `main` 後自動部署，Pages 的 Source 應設為 **GitHub Actions**。修改後提交並執行 `git push origin main` 即可更新，部署狀態可於 Actions 查看。
+[部署流程](./.github/workflows/pages.yml) 發布三個 HTML 頁面、CSS、首頁插圖、九個 JavaScript 檔、WordNet 授權聲明與兩份 PDF。推送到 `main` 後自動部署，Pages 的 Source 應設為 **GitHub Actions**。修改後提交並執行 `git push origin main` 即可更新，部署狀態可於 Actions 查看。
