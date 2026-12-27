@@ -37,8 +37,10 @@
 每家辭典選一句原文，點選辭典名稱可前往該詞條，按播放鍵可朗讀。缺少原句時保留查詢連結。自編筆記與 WordNet 只用於釋義。
 
 - [dictionary-examples.json](./scripts/dictionary-examples.json) 依單字卡的完整詞條名稱及官方詞條網址保存核對過的原句。新增例句時，請使用該卡對應的查詢網址，確認詞義及詞性，然後重建單字卡資料。重建後即可離線顯示。
-- 顯示單字卡時，若缺少 Cambridge 或 Longman 原句，瀏覽器會分別查詢該卡的第一個查詢詞。Cambridge 使用 [chenelias 的非官方 API](https://github.com/chenelias/cambridge-dictionary-api)（`https://dictionary-api.eliaschen.dev/api/dictionary/en/{word}`），Longman 直接讀取辭典詞條。點選辭典名稱仍會開啟各家官方網站。
-- 兩家皆檢查詞頭、詞性及例句是否包含該詞。遇到 `bank (money)` 和 `bank (river)` 等分開列出的義項，會核對辭典釋義或義項標題。Cambridge 另比對卡片釋義標示的詞性，未指定義項提示時依兩份釋義的共用關鍵字選句。自動比對可能漏選或誤判。
+- 若缺少 Oxford、Cambridge 或 Longman 原句，顯示卡片時會分別查詢，每家最多一次。點選辭典名稱可開啟各家官方詞條。
+- Oxford 會依詞性和同形詞編號選取本站已核對的 Oxford Learner’s Dictionaries 詞條網址，透過 [Jina Reader API](https://jina.ai/reader/) 的免金鑰服務讀取原始 HTML。只從對應詞條的主要義項擷取例句純文字。只有搜尋入口或找不到相符詞性連結時不會送出請求。這是第三方網頁讀取服務，可能受到流量限制或原站版面變更影響。
+- Cambridge 使用 [chenelias 的非官方 API](https://github.com/chenelias/cambridge-dictionary-api)（`https://dictionary-api.eliaschen.dev/api/dictionary/en/{word}`），Longman 直接讀取辭典詞條。兩家使用卡片的第一個查詢詞。
+- 三家皆檢查詞頭、詞性及例句是否包含該詞。遇到 `bank (money)` 和 `bank (river)` 等分開列出的義項，會核對辭典釋義或義項標題。Oxford 和 Cambridge 另比對卡片釋義標示的詞性，未指定義項提示時依兩份釋義的共用關鍵字選句。自動比對可能漏選或誤判。
 - 成功取得的原句只按辭典和完整卡名暫存於本頁，換卡時取消未完成的請求。服務逾時、跨來源讀取受限或找不到合適原句時，保留查詢連結。Oxford、Collins 與 Merriam-Webster 只顯示本機已核對的原句。
 
 需要重建單字卡資料時，下載 [NLTK 的 WordNet 3.0 壓縮檔](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip)，直接執行下列指令，無須解壓。
@@ -67,7 +69,7 @@ py -m unittest discover -s scripts
 
 ## 本機預覽
 
-直接開啟 [index.html](./index.html) 或 [flashcards.html](./flashcards.html)，或以 VS Code 靜態網站工具預覽。Oxford 詞庫、Oxford 詞性連結、Longman 詞庫及兩份詞表共用的拼法清單分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入。Cambridge 和 Longman 線上例句使用 `fetch`。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
+直接開啟 [index.html](./index.html) 或 [flashcards.html](./flashcards.html)，或以 VS Code 靜態網站工具預覽。Oxford 詞庫、Oxford 詞性連結、Longman 詞庫及兩份詞表共用的拼法清單分別以 [oxford-words.js](./oxford-words.js)、[oxford-links.js](./oxford-links.js)、[longman-words.js](./longman-words.js)、[wordlist-membership.js](./wordlist-membership.js) 載入。Oxford、Cambridge 和 Longman 線上例句使用 `fetch`。共用樣式為 [styles.css](./styles.css)，搜尋、表格與分頁為 [library.js](./library.js)，單字卡互動為 [flashcards.js](./flashcards.js)。
 
 Google Fonts 是可選字型，無網路時自動使用系統字型。
 
@@ -84,7 +86,7 @@ py -m unittest discover -s scripts -p "test_*.py"
 
 若缺少 PyMuPDF 再執行 `py -m pip install PyMuPDF`。請透過上述指令更新資料檔。正常瀏覽網站不需要 Python。
 
-單字卡的瀏覽器測試使用 Node.js 和 Playwright，模擬兩家辭典的回應，不會連到線上服務。已安裝 Playwright 和 Chromium 時可執行 `node --test scripts/test_flashcards.js`。若要使用本機的 Microsoft Edge，先在 PowerShell 執行 `$env:BROWSER_CHANNEL = "msedge"`。
+單字卡的瀏覽器測試使用 Node.js 和 Playwright，模擬三家辭典的回應，不會連到線上服務。已安裝 Playwright 和 Chromium 時可執行 `node --test scripts/test_flashcards.js`。若要使用本機的 Microsoft Edge，先在 PowerShell 執行 `$env:BROWSER_CHANNEL = "msedge"`。
 
 [scripts/import_wordlist_membership.py](./scripts/import_wordlist_membership.py) 從兩份 PDF 計算共同拼法，移除 Oxford 註記和編號、拆分 a 和 an，忽略大小寫、彎／直單引號及多餘空白。這份清單僅控制收錄標記。
 

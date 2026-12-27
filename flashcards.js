@@ -165,16 +165,15 @@
       .map((word) => word.replace(/^([a-z]{3,})(ed|s)$/, "$1")));
   }
 
-  function cambridgeExample(data, entry, term) {
+  function matchExample(entry, term, headword, senses) {
     const card = answers[entry.word];
     const criteria = exampleCriteria(entry, term, card.pos);
-    if (!criteria.matchesWord(data?.word) || !Array.isArray(data.definition)) return;
+    if (!criteria.matchesWord(headword) || !Array.isArray(senses)) return;
     const words = keywords(card.definition);
     for (const word of keywords(term)) words.delete(word);
     let bestScore = 0;
     let bestSentence;
-    for (const sense of data.definition) {
-      // Top-level POS applies to the whole headword, not to this sense's examples.
+    for (const sense of senses) {
       if (!criteria.matchesPos(sense?.pos) || typeof sense.text !== "string") continue;
       const score = criteria.hint ? Number(criteria.hint.test(normalize(sense.text))) :
         [...keywords(sense.text)].filter((word) => words.has(word)).length;
@@ -191,13 +190,84 @@
     return bestSentence;
   }
 
-  async function loadExample(entry, anchor, { name, term }) {
+  const oxfordBase = "https://www.oxfordlearnersdictionaries.com/definition/english/";
+  const oxfordParts = { "linking verb": "verb", "ordinal number": "number" };
+
+  function liveLink(entry, group) {
+    if (["Cambridge", "Longman"].includes(group[0]?.name)) return group[0];
+    if (group[0]?.name !== "Oxford") return;
+
+    // Oxford has separate pages for parts of speech and some numbered homonyms.
+    const criteria = exampleCriteria(entry, entry.terms[0], answers[entry.word].pos);
+    const links = group.filter(({ name, url, pos }) => {
+      if (name !== "Oxford" || !url.startsWith(oxfordBase) || !/^[a-z0-9_-]+$/.test(url.slice(oxfordBase.length))) return false;
+      const part = pos.replace(/ \d+$/, "");
+      return criteria.matchesPos(oxfordParts[part] || part);
+    });
+    const numbered = entry.word.match(/^[a-z]+\d+\b/i)?.[0];
+    if (numbered) {
+      const match = links.find(({ url }) => url.startsWith(oxfordBase + numbered + "_"));
+      if (match) return match;
+    }
+    if (entry.word === "March") return links.find(({ url }) => url === oxfordBase + "march_3");
+    return links[0];
+  }
+
+  function oxfordExample(response, entry, link) {
+    // Read the original HTML only. Never insert remote nodes or use generated summaries.
+    const data = response?.data;
+    if (response?.code !== 200 || data?.url !== link.url || typeof data.html !== "string") return;
+    const template = document.createElement("template");
+    template.innerHTML = data.html;
+    const page = template.content.querySelector(".entry");
+    if (!page || page.id !== link.url.slice(oxfordBase.length)) return;
+    const word = page.querySelector(".webtop .headword");
+    word?.querySelector(".hm")?.remove();
+    const pos = normalize(page.querySelector(".webtop .pos")?.textContent || "");
+    if (pos !== link.pos.replace(/ \d+$/, "")) return;
+
+    const senses = [];
+    // Restrict each example to the entry's main senses, excluding idioms and related words.
+    for (const sense of page.querySelectorAll(":scope > :is(.sense_single, .senses_multiple) .sense")) {
+      const definition = sense.querySelector(":scope > .def, :scope > .sensetop > .def");
+      if (!definition) continue;
+      const heading = sense.closest(".shcut-g")?.querySelector(".shcut")?.textContent || "";
+      const examples = sense.querySelectorAll(":scope > .examples > li > .x");
+      senses.push({
+        pos: oxfordParts[pos] || pos,
+        text: heading + " " + definition.textContent,
+        example: Array.from(examples, (node) => ({ text: node.textContent }))
+      });
+    }
+    return matchExample(entry, link.term, word?.textContent, senses);
+  }
+
+  const providers = {
+    Oxford: {
+      url: (link) => "https://r.jina.ai/" + link.url,
+      headers: { Accept: "application/json", "X-Return-Format": "html" },
+      type: "application/json",
+      parse: oxfordExample
+    },
+    Cambridge: {
+      url: (link) => "https://dictionary-api.eliaschen.dev/api/dictionary/en/" +
+        encodeURIComponent(link.term.replaceAll(" ", "-")),
+      type: "application/json",
+      parse: (data, entry, link) => matchExample(entry, link.term, data?.word, data?.definition)
+    },
+    Longman: {
+      url: (link) => link.url.startsWith("https://www.ldoceonline.com/dictionary/") && link.url,
+      type: "text/html",
+      parse: (html, entry, link) => longmanExample(html, entry, link.term)
+    }
+  };
+
+  async function loadExample(entry, anchor, link) {
     if (!window.fetch || !window.AbortController) return;
-    const cambridge = name === "Cambridge";
-    if (!cambridge && !anchor.href.startsWith("https://www.ldoceonline.com/dictionary/")) return;
-    const url = cambridge ? "https://dictionary-api.eliaschen.dev/api/dictionary/en/" +
-      encodeURIComponent(term.replaceAll(" ", "-")) : anchor.href;
-    const key = name + ":" + entry.word;
+    const provider = providers[link.name];
+    const url = provider.url(link);
+    if (!url) return;
+    const key = link.name + ":" + entry.word;
     if (exampleCache.has(key)) {
       showExample(anchor, exampleCache.get(key));
       return;
@@ -206,14 +276,14 @@
     pendingExamples.add(controller);
     const timer = setTimeout(() => controller.abort(), 6500);
     try {
-      const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer",
+      const response = await fetch(url, { headers: provider.headers, credentials: "omit", referrerPolicy: "no-referrer",
         redirect: "error", signal: controller.signal });
       if (!response.ok) return;
       const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-      if (type !== (cambridge ? "application/json" : "text/html")) return;
-      const body = cambridge ? await response.json() : await response.text();
+      if (type !== provider.type) return;
+      const body = type === "application/json" ? await response.json() : await response.text();
       if (controller.signal.aborted || !anchor.isConnected) return;
-      const sentence = cambridge ? cambridgeExample(body, entry, term) : longmanExample(body, entry, term);
+      const sentence = provider.parse(body, entry, link);
       if (sentence) {
         exampleCache.set(key, sentence);
         showExample(anchor, sentence);
@@ -233,6 +303,7 @@
     $("card-quotes").replaceChildren();
     for (const [index, group] of dictionaryLinks(entry).entries()) {
       const selected = group.find((link) => examples?.[link.url]);
+      const lookup = selected ? null : liveLink(entry, group);
       for (const link of group) {
         const anchor = document.createElement("a");
         anchor.href = link.url;
@@ -245,9 +316,7 @@
           showExample(anchor, examples[link.url]);
         } else {
           links.append(anchor);
-          if (!selected && link === group[0] && (link.name === "Cambridge" || link.name === "Longman")) {
-            lookups.push({ anchor, link });
-          }
+          if (link === lookup) lookups.push({ anchor, link });
         }
       }
     }
