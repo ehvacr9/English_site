@@ -37,7 +37,7 @@
 每家辭典選一句原文，點選辭典名稱可前往該詞條，按播放鍵可朗讀。缺少原句時保留查詢連結。自編筆記與 WordNet 只用於釋義。
 
 - [dictionary-examples.json](./scripts/dictionary-examples.json) 依單字卡的完整詞條名稱及官方詞條網址保存核對過的原句。新增例句時，請使用該卡對應的查詢網址，確認詞義及詞性，然後重建單字卡資料。重建後即可離線顯示。
-- 若缺少 Longman 原句，顯示單字時會自動嘗試讀取相應的 Longman 詞條。只採用詞頭、詞性相符且包含該單字的完整句子。多個查詢詞或需要區分義項的卡片會略過線上查詢。成功讀取的例句僅暫存於本頁，換卡時取消尚未完成的請求。
+- 若缺少 Longman 原句，顯示單字時會嘗試讀取該卡第一個查詢詞的 Longman 詞條。只採用詞頭、詞性相符且包含該單字的完整句子。部分多義詞另比對辭典的義項標題或釋義，例如 `bank (money)` 與 `bank (river)`。成功讀取的例句按完整卡名暫存於本頁，換卡時取消尚未完成的請求。
 - Oxford、Cambridge、Collins 與 Merriam-Webster 只顯示本機已核對的原句。連線失敗、瀏覽器限制跨來源讀取或沒有合適原句時，仍可使用原有的查詢連結。
 
 需要重建單字卡資料時，下載 [NLTK 的 WordNet 3.0 壓縮檔](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip)，直接執行下列指令，無須解壓。
@@ -45,6 +45,24 @@
 ```powershell
 py scripts\import_card_answers.py "C:\path\wordnet.zip"
 ```
+
+### 盤點與批次匯入原文例句
+
+執行第一行可查看各家已收錄的原句數，統計不含線上暫存。第二行會輸出 3,578 張卡片與五家辭典共 17,890 列的 UTF-8 CSV，空白例句表示目前只有查詢連結。輸出不會覆蓋現有檔案。
+
+```powershell
+py scripts\import_card_answers.py
+py scripts\import_card_answers.py --export-csv coverage.csv
+```
+
+將可公開展示且已確認出處、詞性與義項的資料依 CSV 格式匯入。必填欄位為完整卡名 `word`、辭典名稱 `dictionary`、詞條網址 `url`、原句 `example`。可保留匯出時的 `pos` 與 `term` 做額外核對。若改用 `other_urls` 中的另一個詞條網址，請同步核對查詢詞。Oxford 搜尋頁只供查詢，無法作為原句出處。
+
+```powershell
+py scripts\import_card_answers.py "C:\path\wordnet.zip" --import-csv verified-examples.csv
+py -m unittest discover -s scripts
+```
+
+每張卡每家辭典保留既有原句，缺少時依檔案順序選取第一句符合拼法及標點檢查的候選句。空白與不符合的候選句會略過。來源不符或同一網址的同一句被分配到不同義項時，程式會中止並指出問題。匯入會更新 `scripts/dictionary-examples.json` 及 `card-answers.js`，發布時請同步更新 `flashcards.html` 中資料檔的版本參數。
 
 ## 本機預覽
 

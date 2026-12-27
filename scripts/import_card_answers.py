@@ -6,7 +6,10 @@ import re
 from pathlib import Path
 from zipfile import ZipFile
 
+from dictionary_examples import DICTIONARIES, check_examples, export_csv, merge_csv, sources
+
 ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "scripts/dictionary-examples.json"
 
 
 def data(filename):
@@ -51,10 +54,8 @@ def wordnet_answer(entry, index):
     raise ValueError(f"Missing local note for {entry['word']}")
 
 
-def build(archive):
-    words = combined_words()
+def build(archive, words, examples):
     notes = json.loads((ROOT / "scripts/card-notes.json").read_text(encoding="utf-8"))
-    examples = json.loads((ROOT / "scripts/dictionary-examples.json").read_text(encoding="utf-8"))
     index = read_glosses(archive, {e["terms"][0].lower() for e in words})
     answers = {}
     for entry in words:
@@ -74,11 +75,39 @@ def build(archive):
     header = "/* English glosses adapted from WordNet 3.0 and local notes. Examples credited by URL.\n" + notice + "*/\n"
     output = "window.CARD_ANSWERS = " + json.dumps(answers, ensure_ascii=False, separators=(",", ":")) + ";\n"
     (ROOT / "card-answers.js").write_text(header + output, encoding="utf-8")
-    print(f"{len(answers)} cards, {sum(map(len, examples.values()))} dictionary examples for {len(examples)} cards")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("wordnet_zip", type=Path)
-    with ZipFile(parser.parse_args().wordnet_zip) as archive:
-        build(archive)
+    parser.add_argument("wordnet_zip", nargs="?", type=Path, help="Rebuild card-answers.js from WordNet 3.0")
+    parser.add_argument("--export-csv", type=Path, help="Write one row per card and dictionary")
+    parser.add_argument("--import-csv", type=Path, help="Merge new verified examples and rebuild the cards")
+    args = parser.parse_args()
+    if args.import_csv and not args.wordnet_zip:
+        parser.error("--import-csv requires wordnet_zip")
+    if args.export_csv and args.export_csv.exists():
+        parser.error("Choose a new CSV filename to avoid overwriting existing data")
+    words = combined_words()
+    oxford = data("oxford-links.js")
+    catalog = {entry["word"]: sources(entry, oxford) for entry in words}
+    if len(catalog) != 3578:
+        raise ValueError("Expected 3578 unique card names")
+    saved = json.loads(EXAMPLES.read_text(encoding="utf-8"))
+    examples = saved
+    if args.import_csv:
+        examples, skipped = merge_csv(args.import_csv, words, catalog, examples)
+        print(f"Skipped {skipped} incomplete or unmatched sentences")
+    counts = check_examples(catalog, examples)
+    if args.wordnet_zip:
+        with ZipFile(args.wordnet_zip) as archive:
+            build(archive, words, examples)
+        if examples != saved:
+            EXAMPLES.write_bytes((json.dumps(examples, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    if args.export_csv:
+        export_csv(args.export_csv, words, catalog, examples)
+    total = len(catalog) * len(DICTIONARIES)
+    complete = sum(len(saved) == len(DICTIONARIES) for saved in examples.values())
+    print(f"{len(catalog)} cards, {len(examples)} with examples, {complete} with all five dictionaries")
+    print(f"{sum(counts.values())} offline examples, {total - sum(counts.values())} link-only slots")
+    for name in DICTIONARIES:
+        print(f"{name}: {counts[name]} / {len(catalog)}")

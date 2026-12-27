@@ -67,23 +67,64 @@
     $("card-quotes").append(row);
   }
 
-  function longmanExample(html, entry) {
+  // Some distinct cards share a headword and even the same part of speech.
+  // For these cards, require evidence in the dictionary's own sense heading or definition.
+  const senseHints = new Map([
+    ["bank (money)", /\b(money|financial|loans?)\b/],
+    ["bank (river)", /\b(river|stream|canal|lake)\b/],
+    ["bear (deal with)", /\b(accept|deal with|endure|unpleasant|painful)\b/],
+    ["bear (animal)", /\banimal\b/],
+    ["lie1", /\b(flat|horizontal|lying down)\b/],
+    ["lie2 (tell a lie)", /\b(untrue|not true|false|truth)\b/],
+    ["light (from the sun/a lamp)", /\b(sun|lamp|see|brightness)\b/],
+    ["light (not heavy)", /\b(weight|weighs?|heavy)\b/],
+    ["match (contest/correspond)", /\b(game|competition|contest|teams?|correspond)\b/],
+    ["mine (hole in the ground)", /\b(ground|coal|minerals?|metals?)\b/],
+    ["minute1", /\b(time|seconds?|hour)\b/],
+    ["race (competition)", /\b(competition|compete|contest|fastest)\b/],
+    ["race (people)", /\b(origin|racial|ethnic|skin|ancestry)\b/],
+    ["rest (remaining part)", /\b(remaining|remainder|other|left)\b/],
+    ["rest (sleep/relax)", /\b(relax|relaxing|sleep|tired|break)\b/],
+    ["ring1", /\b(finger|jewellery|jewelry)\b/],
+    ["ring2", /\b(sound|noise|bell|telephone)\b/],
+    ["rock (stone)", /\b(stone|earth|mineral|ground)\b/],
+    ["rock (music)", /\bmusic\b/],
+    ["row1", /\b(line|next to each other|side by side)\b/],
+    ["second1 (unit of time)", /\b(time|minute)\b/],
+    ["stick (piece of wood)", /\b(wood|branch|tree)\b/],
+    ["tear1", /\b(rip|pull|hole|damage)\b/],
+    ["tear2", /\b(eyes?|cry|crying)\b/],
+    ["used1", /\b(familiar|accustomed|normal)\b/],
+    ["used2", /\b(owned|second-hand|not new|previously)\b/]
+  ]);
+
+  function longmanExample(html, entry, term) {
     // Keep remote markup inert. Only a matching example's plain text leaves this template.
     const template = document.createElement("template");
     template.innerHTML = html;
-    const word = normalize(entry.word);
+    const word = normalize(term);
+    const hint = senseHints.get(entry.word);
     const aliases = { n: "noun", v: "verb", adj: "adjective", adv: "adverb", prep: "preposition",
       conj: "conjunction", det: "determiner", pron: "pronoun", "modal v": "modal verb",
-      exclam: "interjection" };
+      exclam: "interjection", modal: "modal verb", "auxiliary v": "auxiliary verb" };
     const parts = entry.groups.flatMap(({ pos }) => pos.split(/[,/]/)).map((part) => {
       const key = part.trim().replace(/\.$/, "");
       return aliases[key] || key;
     });
     const pattern = new RegExp("\\b" + word.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
     for (const section of template.content.querySelectorAll(".ldoceEntry")) {
-      if (normalize(section.querySelector(".HWD")?.textContent || "") !== word ||
-          !parts.includes(normalize(section.querySelector(".POS")?.textContent || ""))) continue;
+      const headword = section.querySelector(".HWD")?.textContent || "";
+      const pos = normalize(section.querySelector(".POS")?.textContent || "").split(/,\s*/);
+      if (normalize(headword) !== word || !pos.some((part) => parts.includes(part))) continue;
+      if (/^[A-Z]/.test(term) && headword.trim() !== term) continue;
       for (const item of section.querySelectorAll(".EXAMPLE")) {
+        if (item.closest(".ldoceEntry") !== section) continue;
+        if (hint) {
+          const sense = item.closest(".Sense");
+          const signpost = sense?.querySelector(".SIGNPOST")?.textContent || "";
+          const definition = sense?.querySelector(".DEF")?.textContent || "";
+          if (!hint.test(normalize(signpost + " " + definition))) continue;
+        }
         const sentence = item.textContent.trim().replace(/\s+/g, " ");
         if (sentence.length <= 155 && /^[A-Z].*[.?!]$/.test(sentence) &&
             !sentence.includes("(=") && pattern.test(normalize(sentence))) return sentence;
@@ -91,12 +132,12 @@
     }
   }
 
-  async function loadLongman(entry, anchor) {
+  async function loadLongman(entry, anchor, term) {
     const url = anchor.href;
     if (!url.startsWith("https://www.ldoceonline.com/dictionary/") ||
         !window.fetch || !window.AbortController) return;
-    if (exampleCache.has(url)) {
-      showExample(anchor, exampleCache.get(url));
+    if (exampleCache.has(entry.word)) {
+      showExample(anchor, exampleCache.get(entry.word));
       return;
     }
     const controller = new AbortController();
@@ -108,9 +149,9 @@
       if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return;
       const html = await response.text();
       if (controller.signal.aborted || !anchor.isConnected) return;
-      const sentence = longmanExample(html, entry);
+      const sentence = longmanExample(html, entry, term);
       if (sentence) {
-        exampleCache.set(url, sentence);
+        exampleCache.set(entry.word, sentence);
         showExample(anchor, sentence);
       }
     } catch {
@@ -126,19 +167,25 @@
     const examples = answers[entry.word].dictionaryExamples;
     let longman;
     $("card-quotes").replaceChildren();
-    for (const link of dictionaryLinks(entry).flat()) {
-      const anchor = document.createElement("a");
-      anchor.href = link.url;
-      anchor.target = "_blank";
-      anchor.rel = "noopener noreferrer";
-      anchor.textContent = link.name + (link.detail ? " · " + link.detail : "") + " ↗";
-      anchor.setAttribute("aria-label", anchor.textContent + "（另開分頁）");
-      links.append(anchor);
-      if (examples?.[link.url]) showExample(anchor, examples[link.url]);
-      else if (link.name === "Longman" && entry.terms.length === 1 && entry.word === link.term) longman = anchor;
+    for (const group of dictionaryLinks(entry)) {
+      const selected = group.find((link) => examples?.[link.url]);
+      for (const link of group) {
+        const anchor = document.createElement("a");
+        anchor.href = link.url;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.textContent = link.name + (link.detail ? " · " + link.detail : "") + " ↗";
+        anchor.setAttribute("aria-label", anchor.textContent + "（另開分頁）");
+        if (link === selected) {
+          showExample(anchor, examples[link.url]);
+        } else {
+          links.append(anchor);
+          if (!selected && link.name === "Longman" && !longman) longman = { anchor, term: link.term };
+        }
+      }
     }
     $("card-lookups").replaceChildren(links);
-    if (longman) loadLongman(entry, longman);
+    if (longman) loadLongman(entry, longman.anchor, longman.term);
   }
 
   function render() {
