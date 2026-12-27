@@ -8,7 +8,7 @@
     $("flashcard-error").textContent = "無法載入單字卡資料，請重新整理頁面或檢查網路。";
     $("flashcard-error").hidden = false;
     $("card-status").textContent = "單字卡載入失敗";
-    document.querySelectorAll("button, select").forEach((control) => { control.disabled = true; });
+    document.querySelectorAll("button, input").forEach((control) => { control.disabled = true; });
     return;
   }
 
@@ -28,13 +28,10 @@
   const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
   function speak(text) {
-    if (!speechAvailable) {
-      $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可使用卡片閱讀與翻面功能。";
-      return;
-    }
+    if (!speechAvailable) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    const accent = $("speech-accent").value;
+    const accent = document.querySelector('input[name="speech-accent"]:checked').value;
     utterance.lang = accent;
     const voices = window.speechSynthesis.getVoices();
     const matchingVoice = voices.find((voice) => voice.lang.toLowerCase() === accent.toLowerCase()) ||
@@ -46,14 +43,8 @@
   function updateSummary() {
     $("reviewed-count").textContent = reviews.size;
     $("remembered-count").textContent = [...reviews.values()].filter((remembered) => remembered).length;
-  }
-
-  function setAnswerVisible(visible) {
-    $("card-back").hidden = !visible;
-    document.querySelector(".flashcard-prompt").hidden = visible;
-    $("reveal-answer").hidden = visible;
-    $("review-controls").hidden = !visible;
-    $("card-status").textContent = visible ? "答案面" : "單字面";
+    const reviewed = reviews.get(currentIndex);
+    $("card-status").textContent = reviewed === undefined ? "尚未評估" : (reviewed ? "已記錄：記得" : "已記錄：再複習");
   }
 
   function showExample(anchor, sentence) {
@@ -102,7 +93,7 @@
 
   async function loadLongman(entry, anchor) {
     const url = anchor.href;
-    if (entry.word !== anchor.dataset.longmanTerm || !url.startsWith("https://www.ldoceonline.com/dictionary/") ||
+    if (!url.startsWith("https://www.ldoceonline.com/dictionary/") ||
         !window.fetch || !window.AbortController) return;
     if (exampleCache.has(url)) {
       showExample(anchor, exampleCache.get(url));
@@ -133,6 +124,7 @@
   function renderLinks(entry) {
     const links = document.createDocumentFragment();
     const examples = answers[entry.word].dictionaryExamples;
+    let longman;
     $("card-quotes").replaceChildren();
     for (const link of dictionaryLinks(entry).flat()) {
       const anchor = document.createElement("a");
@@ -143,9 +135,10 @@
       anchor.setAttribute("aria-label", anchor.textContent + "（另開分頁）");
       links.append(anchor);
       if (examples?.[link.url]) showExample(anchor, examples[link.url]);
-      else if (link.name === "Longman" && entry.terms.length === 1) anchor.dataset.longmanTerm = link.term;
+      else if (link.name === "Longman" && entry.terms.length === 1 && entry.word === link.term) longman = anchor;
     }
     $("card-lookups").replaceChildren(links);
+    if (longman) loadLongman(entry, longman);
   }
 
   function render() {
@@ -165,53 +158,38 @@
     $("previous-card").disabled = currentIndex === 0;
     $("next-card").disabled = currentIndex === entries.length - 1;
     $("progress-bar").style.width = `${((currentIndex + 1) / entries.length) * 100}%`;
-    setAnswerVisible(false);
     updateSummary();
   }
 
-  function moveCard(direction) {
-    const nextIndex = currentIndex + direction;
+  function goToCard(nextIndex) {
     if (nextIndex < 0 || nextIndex >= entries.length) return;
     currentIndex = nextIndex;
     render();
     $("card-word").focus({ preventScroll: true });
-    $("flashcard").scrollIntoView({ block: "nearest" });
+    document.querySelector(".flashcard-panel").scrollIntoView({ block: "start" });
+  }
+
+  function review(remembered) {
+    reviews.set(currentIndex, remembered);
+    if (currentIndex < entries.length - 1) goToCard(currentIndex + 1);
+    else updateSummary();
   }
 
   $("play-word").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
   $("replay-audio").addEventListener("click", () => speak(entries[currentIndex].terms.join(", ")));
-  $("reveal-answer").addEventListener("click", () => {
-    setAnswerVisible(true);
-    const longman = $("card-links").querySelector("[data-longman-term]");
-    if (longman) loadLongman(entries[currentIndex], longman);
-    $("definition-heading").focus({ preventScroll: true });
-    $("card-back").scrollIntoView({ block: "nearest" });
-  });
-  $("previous-card").addEventListener("click", () => moveCard(-1));
-  $("next-card").addEventListener("click", () => moveCard(1));
-  $("mark-again").addEventListener("click", () => {
-    reviews.set(currentIndex, false);
-    updateSummary();
-    if (currentIndex < entries.length - 1) moveCard(1);
-    else $("card-status").textContent = "已記錄：再複習";
-  });
-  $("mark-remembered").addEventListener("click", () => {
-    reviews.set(currentIndex, true);
-    updateSummary();
-    if (currentIndex < entries.length - 1) moveCard(1);
-    else $("card-status").textContent = "已記錄：記得";
-  });
+  $("previous-card").addEventListener("click", () => goToCard(currentIndex - 1));
+  $("next-card").addEventListener("click", () => goToCard(currentIndex + 1));
+  $("mark-again").addEventListener("click", () => review(false));
+  $("mark-remembered").addEventListener("click", () => review(true));
   $("restart-session").addEventListener("click", () => {
-    currentIndex = 0;
     reviews.clear();
     shuffle();
-    render();
-    $("flashcard").scrollIntoView({ block: "nearest" });
+    goToCard(0);
   });
-  $("replay-audio").disabled = !speechAvailable;
-  $("play-word").disabled = !speechAvailable;
-  $("speech-accent").disabled = !speechAvailable;
-  if (!speechAvailable) $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可使用卡片閱讀與翻面功能。";
+  if (!speechAvailable) {
+    document.querySelectorAll(".audio-button, .speech-settings input").forEach((control) => { control.disabled = true; });
+    $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可閱讀單字卡及記錄熟悉程度。";
+  }
   shuffle();
   render();
 })();

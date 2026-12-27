@@ -107,7 +107,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .flashcard-word-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:30px}
 .flashcard-word{max-width:100%;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.375rem,7vw,4rem);line-height:1.2;color:#1f2636;font-weight:700;margin:0;letter-spacing:-1.5px}
 .flashcard-pos{background:#e7efff;color:#355ca7;border-radius:5px;padding:4px 10px;font-size:1rem;font-weight:700;text-transform:uppercase}
-.flashcard-prompt{margin:28px 0 18px;color:var(--muted);font-size:1.0625rem}
+.flashcard-audio{display:flex;align-items:center;gap:4px 24px;flex-wrap:wrap;margin:8px 0 16px}
+.speech-settings{display:flex;flex-wrap:wrap;gap:6px;font-size:.9375rem;color:var(--muted)}
+.speech-settings label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.speech-settings label:has(:checked){background:#f2effc;border-color:#c8bfed;color:#51409a}
+.speech-settings input{width:16px;height:16px;margin:0;accent-color:#5e52c3;cursor:inherit}
+.speech-settings label:has(:disabled){opacity:.65;cursor:default}
 .audio-button{display:inline-flex;align-items:center;gap:8px;background:transparent;border:0;padding:7px 0;color:var(--muted);font-size:1rem}
 .audio-button:hover:not(:disabled){background:transparent;color:#4f56a4}
 .audio-button:disabled{opacity:.5}
@@ -120,9 +125,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .card-links a{display:inline-flex;align-items:center;background:#f2effc;color:#51409a;padding:8px 12px;font-size:.9375rem;border-radius:8px;min-height:44px}
 .card-links a:hover{background:#e7e0ff}
 .library-note a{text-decoration:underline;text-underline-offset:3px}
-.flashcard-back{margin-top:24px}
 .flashcard-definition,.flashcard-examples{border-top:1px solid #dfe0e5;padding:20px 0 17px}
-.flashcard-back h3{margin:0 0 10px;color:#303546;font-family:Georgia,"Times New Roman",serif;font-size:1.3125rem}
+.flashcard h3{margin:0 0 10px;color:#303546;font-family:Georgia,"Times New Roman",serif;font-size:1.3125rem}
 .flashcard-definition p{margin:0;color:#4f5665;font-size:1.1875rem;line-height:1.8}
 .flashcard-definition .definition-text{font-family:Georgia,"Times New Roman",serif;font-size:1.3125rem}
 .flashcard-examples h3{font-family:inherit;font-size:1.125rem;margin-bottom:16px}
@@ -135,8 +139,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .example-audio:hover:not(:disabled){background:#f0eef9;color:#5147a7}
 .flashcard-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0 0}
 .flashcard-controls button,.review-controls button,.flashcard-summary button{min-height:46px;padding:9px 16px}
-.speech-settings{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-top:16px;color:var(--muted);font-size:0.9375rem}
-.speech-settings select{min-height:44px;padding:5px 9px;border:1px solid #bcb8d0;border-radius:7px;background:#fff;color:var(--ink);font:inherit}
 .primary-button{background:#655bd5;color:#fff;border-color:#655bd5}
 .primary-button:hover:not(:disabled){background:#5148bd}
 .secondary-button{background:#fff;color:#5f6070}
@@ -170,10 +172,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .source-filter label:last-of-type{flex:1.16}
   .source-filter span{padding:6px 3px;font-size:.9375rem;height:100%}
   .flashcard-panel .flashcard-word-row{margin-top:15px}
-  .flashcard-panel .flashcard-prompt{margin:15px 0 8px}
+  .speech-settings{flex:auto}
+  .speech-settings label{flex:auto;padding-inline:6px}
   .flashcard-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .flashcard-controls button{justify-content:center;padding-inline:5px}
-  .flashcard-controls:has(#reveal-answer[hidden]) #next-card{grid-column:1/-1}
+  .flashcard-controls #next-card{grid-column:1/-1}
   .card-links a{flex:auto;justify-content:center}
   .dictionary-example{grid-template-columns:minmax(0,1fr);gap:3px}
   .dictionary-example a{justify-self:start}
@@ -213,6 +216,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   #vocabulary-body td:nth-child(3):has(a+a)~td:last-child:not(:has(a+a)){grid-column:auto}
 }
 @media(max-width:360px){
+  .review-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .review-controls span{grid-column:1/-1;text-align:center}
   #vocabulary-body{padding:8px}
   #vocabulary-body tr{padding:12px 8px}
   #vocabulary-body td>a{font-size:.9375rem}

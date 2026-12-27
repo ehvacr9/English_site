@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#7772e8">
-  <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，聽發音並翻面查看英文釋義、辭典例句與查詢連結。">
+  <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，直接查看英文釋義、辭典例句與查詢連結，還能朗讀單字和例句。">
   <title>單字卡｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=dictionary-examples-1">
+  <link rel="stylesheet" href="./styles.css?v=open-cards-1">
   <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
   <script src="./longman-words.js?v=libraries-1" defer></script>
   <script src="./wordlist-membership.js?v=libraries-1" defer></script>
   <script src="./vocabulary.js?v=combined-1" defer></script>
   <script src="./card-answers.js?v=dictionary-examples-1" defer></script>
-  <script src="./flashcards.js?v=dictionary-examples-1" defer></script>
+  <script src="./flashcards.js?v=open-cards-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -26,12 +26,12 @@
       <a class="nav-item nav-pdf" href="./The_Oxford_3000.pdf?v=words-1" target="_blank" rel="noopener noreferrer" aria-label="Oxford 3000 PDF 詞表（另開分頁）"><span aria-hidden="true">↗</span>Oxford PDF</a>
       <a class="nav-item nav-pdf" href="./longman_3000_list.pdf" target="_blank" rel="noopener noreferrer" aria-label="Longman 3000 PDF 詞表（另開分頁）"><span aria-hidden="true">↗</span>Longman PDF</a>
     </nav>
-    <div class="sidebar-note"><span aria-hidden="true">✦</span><strong>先回想，再翻卡</strong><p>每輪隨機抽卡，同一筆詞條不會重複。可隨時回到上一張。</p></div>
+    <div class="sidebar-note"><span aria-hidden="true">✦</span><strong>隨機抽卡練習</strong><p>每輪同一筆詞條只出現一次。可隨時回到上一張。</p></div>
   </aside>
   <div class="workspace">
     <header class="topbar"><div class="breadcrumb">我的英語資料庫 <span>/</span> <strong>單字卡</strong></div><span class="header-label">FLASHCARDS</span></header>
     <main id="main" tabindex="-1">
-      <div class="page-heading"><div><div class="eyebrow">RECALL · REVEAL · REVIEW</div><h1>單字卡</h1><p>從統整詞庫隨機抽一個單字，先回想意思，再翻面確認。</p></div><span class="entry-count" id="deck-count">3,578 筆詞條</span></div>
+      <div class="page-heading"><div><div class="eyebrow">READ · LISTEN · REVIEW</div><h1>單字卡</h1><p>從統整詞庫隨機抽一個單字，閱讀釋義、聽發音，並標記熟悉程度。</p></div><span class="entry-count" id="deck-count">3,578 筆詞條</span></div>
       <section class="flashcard-panel" aria-label="單字卡練習">
         <div class="flashcard-toolbar">
           <span class="flashcard-deck-label">隨機練習</span>
@@ -40,42 +40,35 @@
         <div class="flashcard-progress" aria-hidden="true"><span id="progress-bar"></span></div>
         <article class="flashcard" id="flashcard" aria-live="polite">
           <div class="flashcard-topline"><span id="card-counter"></span><span id="card-sources"></span></div>
-          <div class="flashcard-front" id="card-front">
-            <div class="flashcard-word-row">
-              <h2 class="flashcard-word" id="card-word" lang="en" tabindex="-1"></h2>
-              <span class="flashcard-pos" id="card-pos" lang="en"></span>
-            </div>
-            <p class="flashcard-prompt">回想這個單字的意思，準備好後翻開答案。</p>
+          <div class="flashcard-word-row">
+            <h2 class="flashcard-word" id="card-word" lang="en" tabindex="-1"></h2>
+            <span class="flashcard-pos" id="card-pos" lang="en"></span>
+          </div>
+          <div class="flashcard-audio">
             <button type="button" class="audio-button" id="play-word" aria-label="播放單字發音"><span aria-hidden="true">▶</span> 播放單字</button>
+            <div class="speech-settings" role="group" aria-label="朗讀口音" aria-describedby="speech-note">
+              <label><input type="radio" name="speech-accent" value="en-US" checked>美式英語</label>
+              <label><input type="radio" name="speech-accent" value="en-GB">英式英語</label>
+            </div>
           </div>
-          <div class="flashcard-back" id="card-back" hidden>
-            <section class="flashcard-definition" aria-labelledby="definition-heading">
-              <h3 id="definition-heading" tabindex="-1">Definition <span id="definition-pos"></span></h3>
-              <p class="definition-text" id="card-definition" lang="en"></p>
-            </section>
-            <section class="flashcard-examples" aria-labelledby="examples-heading">
-              <h3 id="examples-heading">辭典例句與查詢</h3>
-              <div class="card-links" id="card-links">
-                <div id="card-quotes"></div>
-                <div id="card-lookups"></div>
-              </div>
-            </section>
-          </div>
+          <section class="flashcard-definition" aria-labelledby="definition-heading">
+            <h3 id="definition-heading" lang="en">Definition <span id="definition-pos"></span></h3>
+            <p class="definition-text" id="card-definition" lang="en"></p>
+          </section>
+          <section class="flashcard-examples" aria-labelledby="examples-heading">
+            <h3 id="examples-heading">辭典例句與查詢</h3>
+            <div class="card-links" id="card-links">
+              <div id="card-quotes"></div>
+              <div id="card-lookups"></div>
+            </div>
+          </section>
         </article>
         <div class="flashcard-controls">
           <button type="button" class="secondary-button" id="previous-card">← 上一張</button>
           <button type="button" class="audio-button" id="replay-audio"><span aria-hidden="true">▶</span> 重播語音</button>
-          <button type="button" class="primary-button" id="reveal-answer">顯示答案</button>
-          <button type="button" class="secondary-button" id="next-card">再抽一張 →</button>
+          <button type="button" class="primary-button" id="next-card">再抽一張 →</button>
         </div>
-        <div class="speech-settings">
-          <label for="speech-accent">合成發音口音</label>
-          <select id="speech-accent" aria-describedby="speech-note">
-            <option value="en-US">美式英語</option>
-            <option value="en-GB">英式英語</option>
-          </select>
-        </div>
-        <div class="review-controls" id="review-controls" hidden>
+        <div class="review-controls" id="review-controls">
           <span>這張卡熟悉嗎？</span>
           <button type="button" class="again-button" id="mark-again">再複習</button>
           <button type="button" class="remember-button" id="mark-remembered">記得</button>
@@ -90,7 +83,7 @@
       </section>
       <aside class="library-note"><h2>練習說明</h2>
         <p>例句取自各家辭典，每家選一句。點選辭典名稱可查閱原文，沒有合適例句時只顯示查詢連結。</p>
-        <p>若尚未收錄 Longman 例句，翻面時會嘗試向 Longman 查詢該單字。離線時仍可閱讀已收錄的例句與釋義。</p>
+        <p>若尚未收錄 Longman 例句，顯示單字時會自動向 Longman 查詢。離線時仍可閱讀已收錄的例句與釋義。</p>
         <p>英文釋義由本站自編或取自 <a href="./wordnet-license.txt" target="_blank" rel="noopener noreferrer">WordNet 3.0（授權說明）</a>。</p>
         <p>評估只記錄於本頁。重新洗牌會清除本次紀錄，並從全部詞條重新抽卡。</p>
       </aside>
