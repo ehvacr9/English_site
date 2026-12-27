@@ -23,7 +23,7 @@
 
   const reviews = new Map();
   const exampleCache = new Map();
-  let pendingExample;
+  const pendingExamples = new Set();
   let currentIndex = 0;
   const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
@@ -64,7 +64,11 @@
     audio.addEventListener("click", () => speak(sentence));
     quote.append(text, audio);
     row.append(anchor, quote);
-    $("card-quotes").append(row);
+    // Preserve dictionary order even when the requests finish out of order.
+    const quotes = $("card-quotes");
+    row.dataset.order = anchor.dataset.order;
+    const next = [...quotes.children].find((other) => Number(other.dataset.order) > Number(row.dataset.order));
+    quotes.insertBefore(row, next || null);
   }
 
   // Some distinct cards share a headword and even the same part of speech.
@@ -73,11 +77,11 @@
     ["bank (money)", /\b(money|financial|loans?)\b/],
     ["bank (river)", /\b(river|stream|canal|lake)\b/],
     ["bear (deal with)", /\b(accept|deal with|endure|unpleasant|painful)\b/],
-    ["bear (animal)", /\banimal\b/],
+    ["bear (animal)", /\b(animal|mammal)\b/],
     ["lie1", /\b(flat|horizontal|lying down)\b/],
     ["lie2 (tell a lie)", /\b(untrue|not true|false|truth)\b/],
     ["light (from the sun/a lamp)", /\b(sun|lamp|see|brightness)\b/],
-    ["light (not heavy)", /\b(weight|weighs?|heavy)\b/],
+    ["light (not heavy)", /\b(weight|weighs?|weighing|heavy)\b/],
     ["match (contest/correspond)", /\b(game|competition|contest|teams?|correspond)\b/],
     ["mine (hole in the ground)", /\b(ground|coal|minerals?|metals?)\b/],
     ["minute1", /\b(time|seconds?|hour)\b/],
@@ -98,80 +102,141 @@
     ["used2", /\b(owned|second-hand|not new|previously)\b/]
   ]);
 
+  const aliases = { n: "noun", v: "verb", adj: "adjective", adv: "adverb", prep: "preposition",
+    conj: "conjunction", det: "determiner", pron: "pronoun", "modal v": "modal verb",
+    exclam: "interjection", exclamation: "interjection", modal: "modal verb", "auxiliary v": "auxiliary verb" };
+
+  function partsOfSpeech(pos) {
+    if (typeof pos !== "string") return [];
+    return normalize(pos).split(/[,/]/).map((part) => {
+      const key = part.trim().replace(/\.$/, "");
+      return aliases[key] || key;
+    });
+  }
+
+  function exampleCriteria(entry, term, definitionPos) {
+    const word = normalize(term);
+    const parts = entry.groups.flatMap(({ pos }) => partsOfSpeech(pos))
+      .filter((part) => !definitionPos || partsOfSpeech(definitionPos).includes(part));
+    const pattern = new RegExp("\\b" + word.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
+    return {
+      hint: senseHints.get(entry.word),
+      matchesWord: (headword) => typeof headword === "string" && normalize(headword) === word &&
+        (!/^[A-Z]/.test(term) || headword.trim() === term),
+      matchesPos: (pos) => partsOfSpeech(pos).some((part) => parts.includes(part)),
+      sentence(text) {
+        if (typeof text !== "string") return;
+        const sentence = text.trim().replace(/\s+/g, " ");
+        if (sentence.length <= 155 && /^[A-Z].*[.?!]$/.test(sentence) &&
+            !/[<>]|\(=/.test(sentence) && pattern.test(normalize(sentence))) return sentence;
+      }
+    };
+  }
+
   function longmanExample(html, entry, term) {
     // Keep remote markup inert. Only a matching example's plain text leaves this template.
     const template = document.createElement("template");
     template.innerHTML = html;
-    const word = normalize(term);
-    const hint = senseHints.get(entry.word);
-    const aliases = { n: "noun", v: "verb", adj: "adjective", adv: "adverb", prep: "preposition",
-      conj: "conjunction", det: "determiner", pron: "pronoun", "modal v": "modal verb",
-      exclam: "interjection", modal: "modal verb", "auxiliary v": "auxiliary verb" };
-    const parts = entry.groups.flatMap(({ pos }) => pos.split(/[,/]/)).map((part) => {
-      const key = part.trim().replace(/\.$/, "");
-      return aliases[key] || key;
-    });
-    const pattern = new RegExp("\\b" + word.replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
+    const criteria = exampleCriteria(entry, term);
     for (const section of template.content.querySelectorAll(".ldoceEntry")) {
-      const headword = section.querySelector(".HWD")?.textContent || "";
-      const pos = normalize(section.querySelector(".POS")?.textContent || "").split(/,\s*/);
-      if (normalize(headword) !== word || !pos.some((part) => parts.includes(part))) continue;
-      if (/^[A-Z]/.test(term) && headword.trim() !== term) continue;
+      if (!criteria.matchesWord(section.querySelector(".HWD")?.textContent) ||
+          !criteria.matchesPos(section.querySelector(".POS")?.textContent)) continue;
       for (const item of section.querySelectorAll(".EXAMPLE")) {
         if (item.closest(".ldoceEntry") !== section) continue;
-        if (hint) {
+        if (criteria.hint) {
           const sense = item.closest(".Sense");
           const signpost = sense?.querySelector(".SIGNPOST")?.textContent || "";
           const definition = sense?.querySelector(".DEF")?.textContent || "";
-          if (!hint.test(normalize(signpost + " " + definition))) continue;
+          if (!criteria.hint.test(normalize(signpost + " " + definition))) continue;
         }
-        const sentence = item.textContent.trim().replace(/\s+/g, " ");
-        if (sentence.length <= 155 && /^[A-Z].*[.?!]$/.test(sentence) &&
-            !sentence.includes("(=") && pattern.test(normalize(sentence))) return sentence;
+        const sentence = criteria.sentence(item.textContent);
+        if (sentence) return sentence;
       }
     }
   }
 
-  async function loadLongman(entry, anchor, term) {
-    const url = anchor.href;
-    if (!url.startsWith("https://www.ldoceonline.com/dictionary/") ||
-        !window.fetch || !window.AbortController) return;
-    if (exampleCache.has(entry.word)) {
-      showExample(anchor, exampleCache.get(entry.word));
+  const commonWords = new Set(("the and but for with from into about that this which when where what who how " +
+    "are was were has have had having been being can may will would not used you your they their them its " +
+    "other some such often usually especially very more something someone somebody things thing person people").split(" "));
+
+  function keywords(definition) {
+    return new Set((normalize(definition).match(/[a-z]{3,}/g) || [])
+      .filter((word) => !commonWords.has(word))
+      .map((word) => word.replace(/^([a-z]{3,})(ed|s)$/, "$1")));
+  }
+
+  function cambridgeExample(data, entry, term) {
+    const card = answers[entry.word];
+    const criteria = exampleCriteria(entry, term, card.pos);
+    if (!criteria.matchesWord(data?.word) || !Array.isArray(data.definition)) return;
+    const words = keywords(card.definition);
+    for (const word of keywords(term)) words.delete(word);
+    let bestScore = 0;
+    let bestSentence;
+    for (const sense of data.definition) {
+      // Top-level POS applies to the whole headword, not to this sense's examples.
+      if (!criteria.matchesPos(sense?.pos) || typeof sense.text !== "string") continue;
+      const score = criteria.hint ? Number(criteria.hint.test(normalize(sense.text))) :
+        [...keywords(sense.text)].filter((word) => words.has(word)).length;
+      // A better match without a full sentence should leave the link, not a weaker sense.
+      if (!score || score < bestScore || (score === bestScore && bestSentence)) continue;
+      bestScore = score;
+      bestSentence = undefined;
+      if (!Array.isArray(sense.example)) continue;
+      for (const example of sense.example) {
+        bestSentence = criteria.sentence(example?.text);
+        if (bestSentence) break;
+      }
+    }
+    return bestSentence;
+  }
+
+  async function loadExample(entry, anchor, { name, term }) {
+    if (!window.fetch || !window.AbortController) return;
+    const cambridge = name === "Cambridge";
+    if (!cambridge && !anchor.href.startsWith("https://www.ldoceonline.com/dictionary/")) return;
+    const url = cambridge ? "https://dictionary-api.eliaschen.dev/api/dictionary/en/" +
+      encodeURIComponent(term.replaceAll(" ", "-")) : anchor.href;
+    const key = name + ":" + entry.word;
+    if (exampleCache.has(key)) {
+      showExample(anchor, exampleCache.get(key));
       return;
     }
     const controller = new AbortController();
-    pendingExample = controller;
+    pendingExamples.add(controller);
     const timer = setTimeout(() => controller.abort(), 6500);
     try {
       const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer",
         redirect: "error", signal: controller.signal });
-      if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) return;
-      const html = await response.text();
+      if (!response.ok) return;
+      const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      if (type !== (cambridge ? "application/json" : "text/html")) return;
+      const body = cambridge ? await response.json() : await response.text();
       if (controller.signal.aborted || !anchor.isConnected) return;
-      const sentence = longmanExample(html, entry, term);
+      const sentence = cambridge ? cambridgeExample(body, entry, term) : longmanExample(body, entry, term);
       if (sentence) {
-        exampleCache.set(entry.word, sentence);
+        exampleCache.set(key, sentence);
         showExample(anchor, sentence);
       }
     } catch {
       // The lookup link remains usable when offline, blocked, or navigating away.
     } finally {
       clearTimeout(timer);
-      if (pendingExample === controller) pendingExample = undefined;
+      pendingExamples.delete(controller);
     }
   }
 
   function renderLinks(entry) {
     const links = document.createDocumentFragment();
     const examples = answers[entry.word].dictionaryExamples;
-    let longman;
+    const lookups = [];
     $("card-quotes").replaceChildren();
-    for (const group of dictionaryLinks(entry)) {
+    for (const [index, group] of dictionaryLinks(entry).entries()) {
       const selected = group.find((link) => examples?.[link.url]);
       for (const link of group) {
         const anchor = document.createElement("a");
         anchor.href = link.url;
+        anchor.dataset.order = index;
         anchor.target = "_blank";
         anchor.rel = "noopener noreferrer";
         anchor.textContent = link.name + (link.detail ? " · " + link.detail : "") + " ↗";
@@ -180,16 +245,19 @@
           showExample(anchor, examples[link.url]);
         } else {
           links.append(anchor);
-          if (!selected && link.name === "Longman" && !longman) longman = { anchor, term: link.term };
+          if (!selected && link === group[0] && (link.name === "Cambridge" || link.name === "Longman")) {
+            lookups.push({ anchor, link });
+          }
         }
       }
     }
     $("card-lookups").replaceChildren(links);
-    if (longman) loadLongman(entry, longman.anchor, longman.term);
+    for (const { anchor, link } of lookups) loadExample(entry, anchor, link);
   }
 
   function render() {
-    pendingExample?.abort();
+    for (const controller of pendingExamples) controller.abort();
+    pendingExamples.clear();
     if (speechAvailable) window.speechSynthesis.cancel();
     const entry = entries[currentIndex];
     const card = answers[entry.word];
