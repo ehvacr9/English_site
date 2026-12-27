@@ -47,11 +47,11 @@
     $("card-status").textContent = reviewed === undefined ? "尚未評估" : (reviewed ? "已記錄：記得" : "已記錄：再複習");
   }
 
-  function showExample(anchor, sentence) {
+  function showExample(anchor, sentence, source = anchor.href) {
     const row = document.createElement("div");
     row.className = "dictionary-example";
     const quote = document.createElement("blockquote");
-    quote.cite = anchor.href;
+    quote.cite = source;
     const text = document.createElement("span");
     text.lang = "en";
     text.textContent = sentence;
@@ -78,6 +78,8 @@
     ["bank (river)", /\b(river|stream|canal|lake)\b/],
     ["bear (deal with)", /\b(accept|deal with|endure|unpleasant|painful)\b/],
     ["bear (animal)", /\b(animal|mammal)\b/],
+    ["kind (type)", /\b(types?|sorts?|categor(?:y|ies)|group|class)\b/],
+    ["kind (caring)", /\b(gentle|caring|helpful|considerate|generous|friendly)\b/],
     ["lie1", /\b(flat|horizontal|lying down)\b/],
     ["lie2 (tell a lie)", /\b(untrue|not true|false|truth)\b/],
     ["light (from the sun/a lamp)", /\b(sun|lamp|see|brightness)\b/],
@@ -194,7 +196,7 @@
   const oxfordParts = { "linking verb": "verb", "ordinal number": "number" };
 
   function liveLink(entry, group) {
-    if (["Cambridge", "Longman"].includes(group[0]?.name)) return group[0];
+    if (["Cambridge", "Longman", "Collins"].includes(group[0]?.name)) return group[0];
     if (group[0]?.name !== "Oxford") return;
 
     // Oxford has separate pages for parts of speech and some numbered homonyms.
@@ -242,9 +244,47 @@
     return matchExample(entry, link.term, word?.textContent, senses);
   }
 
+  const proxy = "https://proxy.cors.dev/";
+  const collinsFields = encodeURIComponent(JSON.stringify({ count: 99, dicts: [["collins"]] }));
+  const collinsParts = {
+    N: "noun", V: "verb", ADJ: "adjective", ADV: "adverb", PREP: "preposition",
+    CONJ: "conjunction", DET: "determiner", PRON: "pronoun", MODAL: "modal verb",
+    AUX: "auxiliary verb", NUM: "number", ORD: "number", EXCLAM: "interjection"
+  };
+
+  function collinsExample(data, entry, { term }) {
+    // Only use English examples attached to an individual Collins sense.
+    const groups = data?.collins?.collins_entries;
+    if (!Array.isArray(groups)) return;
+    const headword = groups.find((group) => group?.headword === term)?.headword ?? groups[0]?.headword;
+    if (typeof headword !== "string") return;
+    const senses = [];
+    for (const group of groups) {
+      if (group?.headword !== headword || !Array.isArray(group?.entries?.entry)) continue;
+      for (const item of group.entries.entry) {
+        if (!Array.isArray(item?.tran_entry)) continue;
+        for (const sense of item.tran_entry) {
+          const tag = sense?.pos_entry?.pos;
+          if (typeof tag !== "string" || typeof sense.tran !== "string") continue;
+          // N-COUNT and V-T/V-I describe subtypes. PHRASE and PHRASAL VERB are separate uses.
+          const pos = collinsParts[tag.split(/[- /]/, 1)[0]];
+          if (!pos) continue;
+          const text = sense.tran.replace(/<[^>]*>/g, " ").split(/[\u3400-\u9fff]/, 1)[0];
+          const sentences = sense.exam_sents?.sent;
+          const example = Array.isArray(sentences) ? sentences
+            .map((s) => s?.eng_sent)
+            .filter((s) => typeof s === "string" && !/[\u3400-\u9fff…]|\.{3}/.test(s))
+            .map((s) => ({ text: s })) : [];
+          senses.push({ pos, text, example });
+        }
+      }
+    }
+    return matchExample(entry, term, headword, senses);
+  }
+
   const providers = {
     Oxford: {
-      url: (link) => "https://proxy.cors.dev/" + link.url,
+      url: (link) => proxy + link.url,
       type: "text/html",
       parse: oxfordExample
     },
@@ -258,6 +298,13 @@
       url: (link) => link.url.startsWith("https://www.ldoceonline.com/dictionary/") && link.url,
       type: "text/html",
       parse: (html, entry, link) => longmanExample(html, entry, link.term)
+    },
+    Collins: {
+      url: ({ term }) => proxy + "https://dict.youdao.com/jsonapi?q=" + encodeURIComponent(term) +
+        "&dicts=" + collinsFields,
+      source: ({ term }) => "https://dict.youdao.com/w/eng/" + encodeURIComponent(term) + "/#collinsResult",
+      type: "application/json",
+      parse: collinsExample
     }
   };
 
@@ -267,8 +314,9 @@
     const url = provider.url(link);
     if (!url) return;
     const key = link.name + ":" + entry.word;
+    const source = provider.source?.(link);
     if (exampleCache.has(key)) {
-      showExample(anchor, exampleCache.get(key));
+      showExample(anchor, exampleCache.get(key), source);
       return;
     }
     if (provider.retryAt > Date.now()) return;
@@ -291,7 +339,7 @@
       const sentence = provider.parse(body, entry, link);
       if (sentence) {
         exampleCache.set(key, sentence);
-        showExample(anchor, sentence);
+        showExample(anchor, sentence, source);
       }
     } catch {
       // The lookup link remains usable when offline, blocked, or navigating away.
@@ -336,6 +384,7 @@
     const entry = entries[currentIndex];
     const card = answers[entry.word];
     const included = membership(entry);
+    $("collins-source").href = providers.Collins.source({ term: entry.terms[0] });
     $("card-sources").textContent = [included.oxford && "Oxford 3000", included.longman && "Longman 3000"]
       .filter(Boolean).join(" · ");
     $("card-word").textContent = entry.word.replace(", ", " / ");
