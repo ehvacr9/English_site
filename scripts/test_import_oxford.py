@@ -1,7 +1,6 @@
 import json
 import re
 import unittest
-from collections import Counter
 
 import pymupdf
 
@@ -17,8 +16,8 @@ class OxfordImportTests(unittest.TestCase):
     def test_exact_counts_and_generated_data(self):
         self.assertEqual(len(self.entries), 3000)
         self.assertEqual(len(self.by_word), 3000)
-        levels = Counter(group["level"] for entry in self.entries for group in entry["groups"])
-        self.assertEqual(levels, {"A1": 900, "A2": 872, "B1": 809, "B2": 727})
+        self.assertEqual(sum(len(entry["groups"]) for entry in self.entries), 3308)
+        self.assertTrue(all(set(g) == {"pos"} for e in self.entries for g in e["groups"]))
         generated = (ROOT / "oxford-words.js").read_text(encoding="utf-8")
         self.assertEqual(json.loads(generated.split("window.OXFORD_WORDS = ", 1)[1].rstrip(";\n")), self.entries)
 
@@ -30,22 +29,22 @@ class OxfordImportTests(unittest.TestCase):
                     line = " ".join(raw.split())
                     if not line or line.startswith(("© Oxford University Press", "The Oxford 3000")) or re.fullmatch(r"\d+ / \d+", line):
                         continue
-                    lines.append(line)
+                    lines.append(re.sub(r"[AB][12]", "", line))
                 source = re.sub(r"\s+", "", "".join(lines))
                 rebuilt = []
                 for entry in self.entries:
                     if entry["page"] == number:
-                        details = ", ".join(f"{group['pos']} {group['level']}" for group in entry["groups"])
+                        details = ", ".join(group["pos"] for group in entry["groups"])
                         rebuilt.append(f"{entry['word']} {details}")
                 self.assertEqual(re.sub(r"\s+", "", "".join(rebuilt)), source, f"Source mismatch on page {number}")
 
     def test_groups_and_wrapped_lines(self):
         self.assertEqual(self.by_word["academic"]["groups"], [
-            {"pos": "adj.", "level": "B1"}, {"pos": "n.", "level": "B2"}])
+            {"pos": "adj."}, {"pos": "n."}])
         self.assertEqual(self.by_word["light (from the sun/a lamp)"]["groups"], [
-            {"pos": "n., adj.", "level": "A1"}, {"pos": "v.", "level": "A2"}])
+            {"pos": "n., adj."}, {"pos": "v."}])
         self.assertEqual(self.by_word["second1 (next after the first)"]["groups"][0],
-                         {"pos": "det./ number", "level": "A1"})
+                         {"pos": "det./ number"})
         self.assertEqual(self.entries[0]["terms"], ["a", "an"])
         self.assertEqual(self.entries[-1]["word"], "zone")
 

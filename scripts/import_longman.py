@@ -26,7 +26,7 @@ def additions(oxford, longman):
             "word": entry["word"],
             "terms": [entry["word"]],
             "source": "Longman",
-            "groups": [{"pos": part, "level": ""} for part in dict.fromkeys(
+            "groups": [{"pos": part} for part in dict.fromkeys(
                 part.strip() for group in entry["entries"] for part in group["partOfSpeech"].split(","))],
             "page": entry["entries"][0]["page"],
         })
@@ -43,13 +43,6 @@ LONGMAN_POS = {
     "definite article": "definite article", "infinitive marker": "infinitive marker",
 }
 
-CAMBRIDGE_POS = {
-    "n": {"noun"}, "v": {"verb", "phrasal verb"}, "adj": {"adjective"},
-    "adv": {"adverb"}, "prep": {"preposition"}, "pron": {"pronoun"},
-    "interjection": {"exclamation", "interjection"}, "modal": {"modal verb"}, "conj": {"conjunction"},
-}
-LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
-
 
 def apply_cambridge(entries, records):
     index = {}
@@ -59,8 +52,6 @@ def apply_cambridge(entries, records):
             raise ValueError(f"Duplicate Cambridge record: {key}")
         if record["status"] not in {"ok", "not-found"}:
             raise ValueError(f"Unverified Cambridge record: {key}")
-        if record["status"] == "not-found" and record["entries"]:
-            raise ValueError(f"Not-found Cambridge record contains entries: {key}")
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", record["checked"]):
             raise ValueError(f"Invalid Cambridge check date: {key}")
         url = urlsplit(record["url"])
@@ -68,9 +59,6 @@ def apply_cambridge(entries, records):
                 not re.fullmatch(r"/dictionary/english/[a-zA-Z0-9'%_-]+", url.path) or
                 (url.query and parse_qs(url.query, keep_blank_values=True) != {"q": [record["word"]]})):
             raise ValueError(f"Unexpected Cambridge source URL: {record['url']}")
-        for source in record["entries"]:
-            if any(level not in LEVELS for level in source["levels"]):
-                raise ValueError(f"Invalid Cambridge CEFR: {key}")
         index[key] = record
     expected = {normalize(entry["word"]) for entry in entries}
     if set(index) != expected:
@@ -78,24 +66,14 @@ def apply_cambridge(entries, records):
     for entry in entries:
         record = index[normalize(entry["word"])]
         entry["cambridge"] = {"url": record["url"], "checked": record["checked"], "status": record["status"]}
-        for group in entry["groups"]:
-            if group["pos"] not in CAMBRIDGE_POS:
-                raise ValueError(f"Unsupported Longman POS: {group['pos']}")
-            matched = [source for source in record["entries"]
-                       if normalize(source["head"]) == normalize(entry["word"])
-                       and source["pos"] in CAMBRIDGE_POS[group["pos"]]]
-            found = {level for source in matched for level in source["levels"]}
-            group["levels"] = [level for level in LEVELS if level in found]
-            group["levelSource"] = "Cambridge"
-            group["levelStatus"] = "graded" if found else "ungraded" if matched else "unmatched"
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--oxford-html", type=Path, required=True,
                         help="Downloaded official Oxford wordlist HTML for verified POS links")
-    parser.add_argument("--cambridge-json", type=Path, default=ROOT / "scripts" / "cambridge-levels.json",
-                        help="Verified Cambridge headword/POS/CEFR metadata exported from dictionary pages")
+    parser.add_argument("--cambridge-json", type=Path, default=ROOT / "scripts" / "cambridge-links.json",
+                        help="Saved Cambridge dictionary URLs and verification dates")
     args = parser.parse_args()
     oxford, longman = extract(), extract_words()
     if len(longman) != 3160:
@@ -119,5 +97,3 @@ if __name__ == "__main__":
     print(f"Longman: {len(longman)} unique headwords; skipped {len(longman) - len(added)}; added {len(added)}; total rows {len(oxford) + len(added)}.")
     print(f"Verified Oxford links for {sum(bool(entry['oxfordLinks']) for entry in added)} added entries; "
           f"{sum(entry['oxfordSearch'] for entry in added)} entries also require an explicitly labelled search link.")
-    print(f"Cambridge CEFR available for {sum(any(group['levels'] for group in entry['groups']) for entry in added)} words; "
-          f"{sum(not group['levels'] for entry in added for group in entry['groups'])} POS groups remain ungraded.")

@@ -97,7 +97,6 @@
     const group = card.source.groups[0];
     $("card-word").textContent = card.word.replace(", ", " / ");
     $("card-pos").textContent = group.pos;
-    $("card-level").textContent = group.level || "Oxford 3000";
     $("card-counter").textContent = `${currentIndex + 1} / ${entries.length}`;
     $("card-definition").textContent = card.definition;
     $("oxford-link").href = card.oxfordLink;

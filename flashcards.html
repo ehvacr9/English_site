@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#7772e8">
   <meta name="description" content="用 Oxford 3000 單字卡練習五個常用英文詞條，翻面查看自編提示、釋義與例句。">
   <title>Oxford 單字卡｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=readable-1">
-  <script src="./oxford-words.js" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=words-2">
+  <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
-  <script src="./flashcards.js" defer></script>
+  <script src="./flashcards.js?v=words-2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -19,7 +19,6 @@
     <nav aria-label="主要導覽">
       <a class="nav-item" href="./index.html"><span aria-hidden="true">▤</span>常用詞彙庫<span class="nav-badge">3578</span></a>
       <a class="nav-item active" href="./flashcards.html" aria-current="page"><span aria-hidden="true">▣</span>Oxford 單字卡</a>
-      <a class="nav-item" href="./levels.html"><span aria-hidden="true">▥</span>英語分級說明</a>
       <a class="nav-item" href="./The_Oxford_3000.pdf" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span>Oxford 3000 詞表<span class="sr-only">（另開分頁）</span></a>
       <a class="nav-item" href="./longman_3000_list.pdf" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span>Longman 3000 詞表<span class="sr-only">（另開分頁）</span></a>
     </nav>
@@ -36,7 +35,7 @@
         </div>
         <div class="flashcard-progress" aria-hidden="true"><span id="progress-bar"></span></div>
         <article class="flashcard" id="flashcard" aria-live="polite">
-          <div class="flashcard-topline"><span id="card-counter">1 / 5</span><span class="flashcard-level" id="card-level"></span></div>
+          <div class="flashcard-topline"><span id="card-counter">1 / 5</span></div>
           <div class="flashcard-front" id="card-front">
             <div class="flashcard-word-row">
               <h2 class="flashcard-word" id="card-word" lang="en" tabindex="-1"></h2>
@@ -83,7 +82,7 @@
         <p><span id="reviewed-count">0</span> / 5 張已評估 <span class="summary-separator">·</span> 記得 <strong id="remembered-count">0</strong> 張</p>
         <button type="button" id="restart-session">重新開始</button>
       </section>
-      <aside class="library-note"><h2>測試版說明</h2><p>本組使用 Oxford 3000 詞表前五筆：a/an、abandon、ability、able、about。詞性與 CEFR 等級取自本站 Oxford 詞庫；翻面只顯示英文定義與例句，不提供中文翻譯。這是介面原型，練習評估只記錄於目前頁面工作階段，沒有長期排程或跨頁保存。</p></aside>
+      <aside class="library-note"><h2>測試版說明</h2><p>本組使用 Oxford 3000 詞表前五筆：a/an、abandon、ability、able、about。詞性取自本站 Oxford 詞庫；翻面只顯示英文定義與例句，不提供中文翻譯。這是介面原型，練習評估只記錄於目前頁面工作階段，沒有長期排程或跨頁保存。</p></aside>
       <footer class="footer"><span><strong>Daily English</strong> · 常用詞彙，慢慢累積。</span><a href="./index.html">回到常用詞彙庫 ↗</a></footer>
     </main>
   </div>

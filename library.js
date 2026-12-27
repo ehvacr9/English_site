@@ -9,10 +9,11 @@
   if (!Array.isArray(oxford) || oxford.length !== 3000 || !Array.isArray(longman) || longman.length !== 578 || !oxfordLinks ||
       oxford.some((entry) => !Array.isArray(oxfordLinks[entry.word]) || !oxfordLinks[entry.word].length) ||
       longman.some((entry) => !Array.isArray(entry.oxfordLinks) || (!entry.oxfordLinks.length && !entry.oxfordSearch) ||
-        !entry.cambridge || !entry.cambridge.url || entry.groups.some((group) => !Array.isArray(group.levels) ||
-          group.levelSource !== "Cambridge" || group.levels.some((level) => !["A1", "A2", "B1", "B2", "C1", "C2"].includes(level)))) ||
+        !entry.cambridge || !entry.cambridge.url) ||
       !wordlistMembership || Object.keys(wordlistMembership).length !== 3578 ||
-      [...oxford, ...longman].some((entry) => !wordlistMembership[entry.word] ||
+      [...oxford, ...longman].some((entry) => !Array.isArray(entry.groups) || !entry.groups.length ||
+        entry.groups.some((group) => !group.pos) ||
+        !wordlistMembership[entry.word] ||
         typeof wordlistMembership[entry.word].oxford !== "boolean" ||
         typeof wordlistMembership[entry.word].longman !== "boolean")) {
     console.error("Vocabulary or dictionary link data is missing or incomplete.");
@@ -27,7 +28,6 @@
   const normalize = (text) => text.toLowerCase().replaceAll("’", "'").trim().replace(/\s+/g, " ");
   const entries = [...oxford, ...longman].sort((a, b) => normalize(a.terms[0]).localeCompare(normalize(b.terms[0]), "en"));
   let filtered = entries;
-  const groupLevels = (group) => group.levels || (group.level ? [group.level] : []);
   const dictionaries = [
     { name: "Oxford" },
     { name: "Cambridge", url: (term) => `https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(term.replaceAll(" ", "-"))}` },
@@ -114,7 +114,7 @@
       const cell = document.createElement("td");
       cell.colSpan = 7;
       cell.className = "empty-results";
-      cell.textContent = "沒有符合的詞條，請更換關鍵字、字首、等級或清除篩選。";
+      cell.textContent = "沒有符合的詞條，請更換關鍵字、字首或清除篩選。";
       row.append(cell);
       fragment.append(row);
     }
@@ -128,10 +128,8 @@
   function filter() {
     const query = normalize($("word-search").value);
     const initial = $("initial-filter").value;
-    const level = $("level-filter").value;
     filtered = entries.filter((entry) => normalize(entry.word).includes(query) &&
-      (!initial || normalize(entry.word).startsWith(initial)) &&
-      (!level || entry.groups.some((group) => level === "ungraded" ? !groupLevels(group).length : groupLevels(group).includes(level))));
+      (!initial || normalize(entry.word).startsWith(initial)));
     pageNumber = 1;
     render();
   }
@@ -139,11 +137,9 @@
   $("filters").addEventListener("submit", (event) => event.preventDefault());
   $("word-search").addEventListener("input", filter);
   $("initial-filter").addEventListener("change", filter);
-  $("level-filter").addEventListener("change", filter);
   $("filters").addEventListener("reset", () => {
     $("word-search").value = "";
     $("initial-filter").value = "";
-    $("level-filter").value = "";
     filter();
   });
   function turnPage(direction) {
@@ -161,6 +157,6 @@
     option.textContent = letter.toUpperCase();
     $("initial-filter").append(option);
   }
-  for (const id of ["word-search", "initial-filter", "level-filter", "clear-filters"]) $(id).disabled = false;
+  for (const id of ["word-search", "initial-filter", "clear-filters"]) $(id).disabled = false;
   render();
 })();
