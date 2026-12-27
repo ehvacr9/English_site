@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#7772e8">
   <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，直接查看英文釋義、辭典例句與查詢連結，還能朗讀單字和例句。">
   <title>單字卡｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=card-loading-1">
+  <link rel="stylesheet" href="./styles.css?v=dictionary-only-1">
   <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
   <script src="./longman-words.js?v=libraries-1" defer></script>
   <script src="./wordlist-membership.js?v=libraries-1" defer></script>
   <script src="./vocabulary.js?v=combined-1" defer></script>
   <script src="./card-answers.js?v=dictionary-examples-1" defer></script>
-  <script src="./flashcards.js?v=card-loading-1" defer></script>
+  <script src="./flashcards.js?v=dictionary-only-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -51,10 +51,6 @@
               <label><input type="radio" name="speech-accent" value="en-GB">英式英語</label>
             </div>
           </div>
-          <section class="flashcard-definition" aria-labelledby="definition-heading">
-            <h3 id="definition-heading">核心釋義 <span id="definition-pos" lang="en"></span></h3>
-            <p class="definition-text" id="card-definition" lang="en"></p>
-          </section>
           <div class="card-links" id="card-links">
             <section class="dictionary-section" aria-labelledby="definitions-heading">
               <h3 id="definitions-heading" lang="en">Definitions</h3>
@@ -81,8 +77,8 @@
       <aside class="library-note"><h2>練習說明</h2>
         <p>先比較各家辭典的英文釋義，再閱讀同一義項的例句。點選例句旁的辭典名稱可開啟官方詞條。沒有合適例句時，連結會列在「辭典查詢」。</p>
         <p>顯示單字卡時，本站透過 <a href="https://cors.dev/docs" target="_blank" rel="noopener noreferrer">CORS.dev</a> 讀取 Oxford、Merriam-Webster 官方詞條和有道詞典的《柯林斯英漢雙解大詞典》。查詢時會傳送詞條網址或查詢詞。雙解版內容可能與 Collins 官網不同。<a id="collins-source" href="https://dict.youdao.com/" target="_blank" rel="noopener noreferrer">查閱這個詞的雙解版</a></p>
-        <p>Cambridge 使用<a href="https://github.com/chenelias/cambridge-dictionary-api" target="_blank" rel="noopener noreferrer">第三方 API</a>，Longman 直接查詢辭典網站。離線時仍可閱讀已收錄的例句與釋義。</p>
-        <p>核心釋義由本站自編或取自 <a href="./wordnet-license.txt" target="_blank" rel="noopener noreferrer">WordNet 3.0（授權說明）</a>。重新洗牌會從全部詞條重新抽卡。</p>
+        <p>Cambridge 使用<a href="https://github.com/chenelias/cambridge-dictionary-api" target="_blank" rel="noopener noreferrer">第三方 API</a>，Longman 直接查詢辭典網站。離線時仍可閱讀已收錄的例句。</p>
+        <p>本站使用自編筆記和 <a href="./wordnet-license.txt" target="_blank" rel="noopener noreferrer">WordNet 3.0（授權說明）</a> 比對義項。重新洗牌會從全部詞條重新抽卡。</p>
       </aside>
       <footer class="footer"><span><strong>Daily English</strong> · 單字卡</span><a href="./index.html">回到常用詞彙庫</a></footer>
     </main>

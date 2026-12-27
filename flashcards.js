@@ -472,7 +472,6 @@
     for (const controller of pendingLookups) controller.abort();
     if (speechAvailable) window.speechSynthesis.cancel();
     const entry = entries[currentIndex];
-    const card = answers[entry.word];
     const included = membership(entry);
     $("collins-source").href = providers.Collins.source({ term: entry.terms[0] });
     $("card-sources").textContent = [included.oxford && "Oxford 3000", included.longman && "Longman 3000"]
@@ -480,8 +479,6 @@
     $("card-word").textContent = entry.word.replace(", ", " / ");
     $("card-pos").textContent = entry.groups.map((group) => group.pos).join(" · ");
     $("card-counter").textContent = `${currentIndex + 1} / ${entries.length.toLocaleString("zh-TW")}`;
-    $("card-definition").textContent = card.definition;
-    $("definition-pos").textContent = card.pos || "";
     renderLinks(entry);
     $("previous-card").disabled = currentIndex === 0;
     $("next-card").disabled = currentIndex === entries.length - 1;

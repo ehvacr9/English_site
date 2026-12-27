@@ -121,6 +121,8 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
     await openDeck(t, ["bank (money)", "bank (river)", "study", "ice cream", "ability"]);
   const lookup = page.locator('#card-links a[href^="https://dictionary.cambridge.org/"]');
   const headings = () => page.locator("#card-links h3:visible").evaluateAll(nodes => nodes.map(n => n.id));
+  assert.equal(await page.locator("#card-definition, #definition-heading, #definition-pos, .flashcard-definition").count(), 0);
+  assert.equal(await page.locator(".flashcard-audio + #card-links #definitions-heading").count(), 1);
   assert.deepEqual(await headings(), ["lookups-heading"]);
   assert.equal(await lookup.count(), 1);
   assert.equal(await oxfordLookup.count(), 1);

@@ -30,13 +30,13 @@
 
 按「再抽一張」時，若有辭典資料待載入，畫面會顯示轉圈提示及半透明遮罩。各家查詢完成、失敗或逾時後，提示會自動關閉。已有完整快取時直接顯示新卡。
 
-每張卡片先列出單字、詞性、收錄詞表與核心釋義。「Definitions」集中顯示各家英文釋義，「Examples」按相同的辭典順序列出例句及朗讀按鈕。其餘連結集中放在「辭典查詢」。所有內容直接展開。美式與英式口音選項並排顯示，朗讀使用瀏覽器的語音合成，實際口音依裝置支援而定。
+每張卡片先列出單字、詞性、收錄詞表與發音控制。「Definitions」集中顯示各家英文釋義，「Examples」按相同的辭典順序列出例句及朗讀按鈕。其餘連結集中放在「辭典查詢」。所有內容直接展開。美式與英式口音選項並排顯示，朗讀使用瀏覽器的語音合成，實際口音依裝置支援而定。
 
-[card-answers.js](./card-answers.js) 供離線閱讀。英文釋義來自 [card-notes.json](./scripts/card-notes.json) 或 [WordNet 3.0](./wordnet-license.txt)。程式按查詢詞與詞性選取第一個可用義項，這些釋義未逐條人工校對。WordNet 授權聲明保留在資料檔與 [wordnet-license.txt](./wordnet-license.txt)。
+[card-answers.js](./card-answers.js) 保存離線例句與義項比對資料。[自編筆記](./scripts/card-notes.json) 和 [WordNet 3.0](./wordnet-license.txt) 的釋義只供程式比對，不顯示在卡片上。WordNet 授權聲明保留在資料檔與 [wordnet-license.txt](./wordnet-license.txt)。
 
 ### 辭典釋義與例句
 
-每家辭典最多選一個相符義項。可讀取釋義時會顯示英文原文，同一義項有完整例句時附上例句及朗讀按鈕。找不到合適內容時保留官方查詢連結。自編筆記與 WordNet 只作為核心釋義和比對依據。
+每家辭典最多選一個相符義項。可讀取釋義時會顯示英文原文，同一義項有完整例句時附上例句及朗讀按鈕。找不到合適內容時保留官方查詢連結。
 
 - [dictionary-examples.json](./scripts/dictionary-examples.json) 依單字卡的完整詞條名稱及官方詞條網址保存核對過的原句。新增例句時，請使用該卡對應的查詢網址，確認詞義及詞性，然後重建單字卡資料。重建後即可離線顯示。
 - 換卡時依序顯示 Oxford、Cambridge、Longman、Collins、Merriam-Webster 的結果。每家最多發出一次請求，同時取得釋義與例句。已有本站核對的例句時優先顯示，仍會查詢該家釋義。
@@ -45,7 +45,7 @@
 - Cambridge 使用 [chenelias 的非官方 API](https://github.com/chenelias/cambridge-dictionary-api)（`https://dictionary-api.eliaschen.dev/api/dictionary/en/{word}`），Longman 直接讀取辭典詞條。兩家使用卡片的第一個查詢詞。
 - Collins 透過 CORS.dev 以第一個查詢詞請求有道詞典的免金鑰 JSON 介面（`https://dict.youdao.com/jsonapi`），限定 `collins` 資料。只採用[《柯林斯英漢雙解大詞典》](https://dict.youdao.com/w/eng/bank/#collinsResult)對應義項下的英文釋義（`tran` 的英文部分）和原句（`exam_sents.sent[].eng_sent`），排除省略片段、翻譯及其他來源的例句。雙解版用例可能與 Collins 官網不同，練習說明提供當前詞條的雙解版連結。
 - Merriam-Webster 透過 CORS.dev 讀取[官方詞條](https://www.merriam-webster.com/dictionary/kind)，核對正式網址、詞頭和編號詞性。只使用主辭典中同一義項的釋義與例句，排除新聞用例、其他詞條及子義項的例句。
-- 五家都比對詞頭、詞性與釋義。若核心釋義有指定詞性，還會限制為該詞性。以 `bank (money)` 和 `bank (river)` 等分列義項為例，會檢查義項提示詞，再比對釋義關鍵字。例句須包含目標詞。自動比對可能漏選或誤判。
+- 五家都比對詞頭、詞性與釋義。若本機資料有指定詞性，還會限制為該詞性。以 `bank (money)` 和 `bank (river)` 等分列義項為例，會檢查義項提示詞，再比對釋義關鍵字。例句須包含目標詞。自動比對可能漏選或誤判。
 - 成功取得的釋義與原句只按辭典和完整卡名暫存於本頁，換卡時取消未完成的請求。服務逾時、跨來源讀取受限或找不到合適原句時，保留查詢連結。
 
 需要重建單字卡資料時，下載 [NLTK 的 WordNet 3.0 壓縮檔](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip)，直接執行下列指令，無須解壓。
