@@ -64,6 +64,8 @@ class CardAnswersTests(unittest.TestCase):
             self.assertEqual(merge_csv(path, self.words, self.catalog, {}), (self.examples, 0))
         self.assertEqual(len(self.catalog["a, an"]["Oxford"]), 2)
         self.assertIn("https://www.ldoceonline.com/dictionary/ice-cream", self.catalog["ice cream"]["Longman"])
+        self.assertIn("https://www.ldoceonline.com/dictionary/o-clock", self.catalog["o’clock"]["Longman"])
+        self.assertIn("https://www.ldoceonline.com/dictionary/may", self.catalog["May"]["Longman"])
         self.assertIn("https://www.merriam-webster.com/dictionary/ice%20cream",
                       self.catalog["ice cream"]["Merriam-Webster"])
 

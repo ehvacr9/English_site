@@ -26,9 +26,20 @@
     return { oxford: both || !entry.oxfordLinks, longman: both || !!entry.oxfordLinks };
   }
 
+  function regularPlural(term) {
+    if (!/^[a-z]+$/.test(term) || /(?:s|f|fe|o)$/.test(term)) return;
+    if (/[^aeiou]y$/.test(term)) return term.slice(0, -1) + "ies";
+    return term + (/(?:ch|sh|x|z)$/.test(term) ? "es" : "s");
+  }
+
+  function longmanUrl(term) {
+    const slug = normalize(term).replace(/[ ']/g, "-");
+    return "https://www.ldoceonline.com/dictionary/" + encodeURIComponent(slug);
+  }
+
   const dictionaries = [
     { name: "Cambridge", url: (term) => `https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(term.replaceAll(" ", "-"))}` },
-    { name: "Longman", url: (term) => `https://www.ldoceonline.com/dictionary/${encodeURIComponent(term.replaceAll(" ", "-"))}` },
+    { name: "Longman", url: longmanUrl },
     { name: "Collins", url: (term) => `https://www.collinsdictionary.com/dictionary/english/${encodeURIComponent(term.replaceAll(" ", "-"))}` },
     { name: "Merriam-Webster", url: (term) => `https://www.merriam-webster.com/dictionary/${encodeURIComponent(term)}` }
   ];
@@ -54,5 +65,5 @@
     return [oxfordLinks, ...otherLinks];
   }
 
-  window.vocabulary = { lists: { all, oxford, longman }, normalize, membership, dictionaryLinks };
+  window.vocabulary = { lists: { all, oxford, longman }, normalize, membership, dictionaryLinks, longmanUrl, regularPlural };
 })();

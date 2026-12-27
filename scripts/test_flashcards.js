@@ -6,6 +6,9 @@ const { pathToFileURL } = require("node:url");
 const { join } = require("node:path");
 const { chromium } = require("playwright");
 const oxford = "https://www.oxfordlearnersdictionaries.com/definition/english/";
+const oxfordSearch = "https://www.oxfordlearnersdictionaries.com/search/english/?q=";
+const longman = "https://www.ldoceonline.com/dictionary/";
+const longmanSearch = "https://www.ldoceonline.com/search/english/direct/?q=";
 const proxy = "https://proxy.cors.dev/";
 const webster = "https://www.merriam-webster.com/dictionary/";
 const collins = proxy + "https://dict.youdao.com/jsonapi?";
@@ -135,9 +138,10 @@ test("lookup preserves English text, addresses, pronunciation and existing sourc
   const example = page.locator("blockquote");
   const links = page.locator("#lookup-links a");
   const before = await page.evaluate(() => calls.length);
-  for (const [container, value, encoded] of [
-    [meaning, "May", "May"], [meaning, "IT", "IT"], [example, "can’t", "can%27t"],
-    [example, "o'clock", "o%27clock"], [example, "I'll", "I%27ll"],
+  for (const [container, value, encoded, oxfordSlug, longmanSlug] of [
+    [meaning, "May", "May", "may_3", "may"], [meaning, "IT", "IT", "it_2", "it"],
+    [example, "can’t", "can%27t"], [example, "o'clock", "o%27clock", "o-clock", "o-clock"],
+    [example, "I'll", "I%27ll"],
     [example, "well-known", "well-known"], [example, "café", "caf%C3%A9"]
   ]) {
     const button = container.getByRole("button", { name: value, exact: true });
@@ -145,9 +149,9 @@ test("lookup preserves English text, addresses, pronunciation and existing sourc
     assert.equal(await page.locator("#lookup-term").textContent(), value);
     const urls = await links.evaluateAll(nodes => nodes.map(node => node.href));
     assert.deepEqual(urls, [
-      "https://www.oxfordlearnersdictionaries.com/search/english/?q=" + encoded,
+      oxfordSlug ? oxford + oxfordSlug : oxfordSearch + encoded,
       "https://dictionary.cambridge.org/search/english/direct/?q=" + encoded,
-      "https://www.ldoceonline.com/search/english/direct/?q=" + encoded,
+      longmanSlug ? longman + longmanSlug : longmanSearch + encoded,
       "https://www.collinsdictionary.com/dictionary/english/" + encoded,
       "https://www.merriam-webster.com/dictionary/" + encoded
     ]);
@@ -160,6 +164,53 @@ test("lookup preserves English text, addresses, pronunciation and existing sourc
   const source = page.locator("#card-quotes a");
   assert.equal(await source.getAttribute("href"), "https://dictionary.cambridge.org/dictionary/english/bank");
   assert.equal(await source.getAttribute("target"), "_blank");
+  assert.deepEqual(errors, []);
+});
+
+test("lookup uses the card's Oxford sense and Longman's entry without confusing annotations or word forms", async (t) => {
+  const cases = [
+    ["bear (animal)", "bear", "bear_2", "bear"], ["bear (deal with)", "bear", "bear_1", "bear"],
+    ["lie2 (tell a lie)", "lie", "lie2_1", "lie"], ["May", "May", "may_3", "may"],
+    ["may", "may", "may_1", "may"], ["IT", "IT", "it_2", "it"], ["it", "it", "it_1", "it"],
+    ["March", "March", "march_3", "march"], ["o’clock", "o’clock", "o-clock", "o-clock"],
+    ["a, an", "an", "an_1", "an"], ["advert", "advert", null, "advert"], ["soil", "soil", "soil_1", "soil"]
+  ];
+  const { page, next, respond, errors } = await openDeck(t, cases.map(row => row[0]));
+  const links = page.locator("#lookup-links a");
+  const check = async (button, oxfordUrl, longmanUrl) => {
+    await button.click();
+    assert.equal(await links.nth(0).getAttribute("href"), oxfordUrl);
+    assert.equal(await links.nth(2).getAttribute("href"), longmanUrl);
+    await page.keyboard.press("Escape");
+  };
+  for (const [i, [card, term, ox, ld]] of cases.entries()) {
+    if (i) await next();
+    for (const provider of ["oxford", "longman", "collins", "webster"]) await respond(provider, null, 404);
+    await respond("cambridge", card === "soil" ? { word: "soil", definition: [
+      { pos: "noun", text: "Earth for growing plants in boxes. See stories, days, arms and maths." }
+    ] } : null);
+    const heading = page.locator("#card-word");
+    assert.equal(await heading.textContent(), card.replace(", ", " / "));
+    const buttons = heading.getByRole("button", { name: term, exact: true });
+    await check(buttons.first(), ox ? oxford + ox : oxfordSearch + term, longman + ld);
+    if (card === "lie2 (tell a lie)") {
+      await check(buttons.nth(1), oxfordSearch + "lie", longman + "lie");
+    }
+    if (card === "bear (animal)") {
+      await check(heading.getByRole("button", { name: "animal" }), oxford + "animal_1", longman + "animal");
+    }
+    if (card === "o’clock") {
+      assert.equal(await page.locator('#card-lookups a[href*="ldoceonline"]').getAttribute("href"), longman + ld);
+      assert.equal(await page.evaluate(() => latest.longman.url), longman + ld);
+    }
+  }
+  for (const [word, singular] of [["plants", "plant"], ["boxes", "box"], ["stories", "story"], ["days", "day"]]) {
+    await check(page.locator("#card-definitions").getByRole("button", { name: word, exact: true }),
+      oxfordSearch + word, longman + singular);
+  }
+  const definition = page.locator("#card-definitions");
+  await check(definition.getByRole("button", { name: "arms" }), oxford + "arms", longmanSearch + "arms");
+  await check(definition.getByRole("button", { name: "maths" }), oxford + "maths", longman + "maths");
   assert.deepEqual(errors, []);
 });
 
@@ -243,6 +294,8 @@ test("lookup stays within the viewport, follows moving words and closes on card 
   for (const name of ["oxford", "cambridge", "longman", "collins", "webster"]) await respond(name, null, 404);
   await page.locator("#card-word .lookup-word").click();
   const links = panel.getByRole("link");
+  assert.equal(await links.nth(0).getAttribute("href"), oxford + "ice-cream");
+  assert.equal(await links.nth(2).getAttribute("href"), longman + "ice-cream");
   assert.equal(await links.nth(1).getAttribute("href"), "https://dictionary.cambridge.org/search/english/direct/?q=ice%20cream");
   assert.equal(await links.nth(3).getAttribute("href"), "https://www.collinsdictionary.com/dictionary/english/ice-cream");
   assert.equal(await links.nth(4).getAttribute("href"), webster + "ice%20cream");

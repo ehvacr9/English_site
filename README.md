@@ -35,6 +35,9 @@
 
 點選卡面詞條、定義或例句中的英文單字可開啟[查詞選單](./word-lookup.js)。卡面上的完整詞組可一起查詢，內文的撇號及連字號會保留在單字中。選單只在選擇辭典後才以查詢詞開啟新分頁，各家收錄範圍不同。原有的辭典來源連結和朗讀按鈕仍可直接使用。
 
+- Oxford 優先開啟卡片依詞性及同形詞編號選取的官方詞條，例如月份 May 與情態動詞 may 會開啟不同頁面。括號說明、定義和例句中的字，只有在 Oxford 詞表有大小寫相符的唯一連結時才直接開啟，其他情形使用官方搜尋。
+- Longman 詞表中的單字直接開啟官方詞條，網址用小寫和連字號，例如 `ice-cream`、`o-clock`。若所選拼法沒有獨立詞條，且可對應到詞表中唯一的規則複數來源，會查詢單數詞條（例如 plants 查 plant）。其餘拼法保留官方搜尋，原文顯示不變。
+
 用 Tab 移到單字，按 Enter 或空白鍵開啟選單，可用 Tab、方向鍵、Home 和 End 選擇辭典。按 Escape 關閉並回到原單字，也可以點選選單外部關閉。
 
 [card-answers.js](./card-answers.js) 保存離線例句與義項比對資料。[自編筆記](./scripts/card-notes.json) 和 [WordNet 3.0](./wordnet-license.txt) 的釋義只供程式比對，不顯示在卡片上。WordNet 授權聲明保留在資料檔與 [wordnet-license.txt](./wordnet-license.txt)。

@@ -21,7 +21,8 @@ def sources(entry, oxford):
         slug = quote(term.replace(" ", "-"), safe="'")
         cambridge = f"https://dictionary.cambridge.org/dictionary/english/{slug}"
         groups["Cambridge"][entry.get("cambridge", {}).get("url", cambridge)] = term
-        groups["Longman"][f"https://www.ldoceonline.com/dictionary/{slug}"] = term
+        longman_slug = quote(re.sub(r"[ '’]", "-", term.lower()))
+        groups["Longman"][f"https://www.ldoceonline.com/dictionary/{longman_slug}"] = term
         groups["Collins"][f"https://www.collinsdictionary.com/dictionary/english/{slug}"] = term
         groups["Merriam-Webster"]["https://www.merriam-webster.com/dictionary/" +
                                   quote(term, safe="'")] = term

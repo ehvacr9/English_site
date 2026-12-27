@@ -1,16 +1,49 @@
 "use strict";
 
 (() => {
+  if (!window.vocabulary) return;
+  const { lists, longmanUrl, normalize, regularPlural } = window.vocabulary;
   const panel = document.getElementById("word-lookup");
   const card = document.getElementById("flashcard");
   const closeButton = document.getElementById("lookup-close");
   const term = document.getElementById("lookup-term");
+  const encode = (value) => encodeURIComponent(value).replaceAll("'", "%27");
+  const punctuation = (value) => value.normalize("NFC").replace(/[’‘ʼ]/g, "'").replace(/[‐‑]/g, "-");
+
+  function oxfordLookup(query, button) {
+    if (button.dataset.oxfordUrl) return button.dataset.oxfordUrl;
+    // In running text there is no card-specific part of speech. Avoid guessing an entry number.
+    const entries = window.OXFORD_LINKS?.[query.replaceAll("'", "’")];
+    if (Array.isArray(entries) && entries.length === 1 && entries[0].term === query) return entries[0].url;
+    return "https://www.oxfordlearnersdictionaries.com/search/english/?q=" + encode(query);
+  }
+
+  // Longman's direct search can select unrelated compounds for plurals (plants → assembly plant).
+  const longmanTerms = new Set(lists.longman.map(entry => normalize(entry.terms[0])));
+  const plurals = new Map();
+  for (const { terms, groups } of lists.longman) {
+    if (!groups.some(group => group.pos === "n")) continue;
+    const plural = regularPlural(terms[0]);
+    if (plural) plurals.set(plural, plurals.has(plural) ? null : terms[0]);
+  }
+  for (const { terms } of lists.oxford) {
+    for (const spelling of terms) plurals.delete(normalize(spelling));
+  }
+
+  function longmanLookup(query) {
+    const key = normalize(query);
+    if (longmanTerms.has(key)) return longmanUrl(key);
+    const singular = plurals.get(key);
+    if (singular) return longmanUrl(singular);
+    return "https://www.ldoceonline.com/search/english/direct/?q=" + encode(query);
+  }
+
   const dictionaries = [
-    ["Oxford Learner's Dictionaries", "https://www.oxfordlearnersdictionaries.com/search/english/?q="],
-    ["Cambridge Dictionary", "https://dictionary.cambridge.org/search/english/direct/?q="],
-    ["Longman Dictionary", "https://www.ldoceonline.com/search/english/direct/?q="],
-    ["Collins Dictionary", "https://www.collinsdictionary.com/dictionary/english/", (text) => text.replaceAll(" ", "-")],
-    ["Merriam-Webster Dictionary", "https://www.merriam-webster.com/dictionary/"]
+    ["Oxford Learner's Dictionaries", oxfordLookup],
+    ["Cambridge Dictionary", query => "https://dictionary.cambridge.org/search/english/direct/?q=" + encode(query)],
+    ["Longman Dictionary", longmanLookup],
+    ["Collins Dictionary", query => "https://www.collinsdictionary.com/dictionary/english/" + encode(query.replaceAll(" ", "-"))],
+    ["Merriam-Webster Dictionary", query => "https://www.merriam-webster.com/dictionary/" + encode(query)]
   ];
   const links = dictionaries.map(([name]) => {
     const link = document.createElement("a");
@@ -23,11 +56,13 @@
   });
   let trigger;
 
-  function wordButton(word) {
+  function wordButton(word, oxfordLinks) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "lookup-word";
     button.textContent = word;
+    const target = oxfordLinks?.find(link => link.term === punctuation(word));
+    if (target) button.dataset.oxfordUrl = target.url;
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-controls", panel.id);
     button.setAttribute("aria-expanded", "false");
@@ -39,21 +74,24 @@
   const address = /(?:[a-z]+:\/\/|www\.|mailto:)[^\s<>"，。！？]+|(?:[\w.+-]+@)?(?:[\w-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"，。！？]*)?/gi;
   const word = /\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['’‘ʼ‐‑-]\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*/gu;
 
-  function setText(element, text, wholeHeadword = false) {
+  function setText(element, text, wholeHeadword = false, oxfordLinks) {
     if (wholeHeadword) {
-      element.replaceChildren(wordButton(text));
+      element.replaceChildren(wordButton(text, oxfordLinks));
       return;
     }
     const fragment = document.createDocumentFragment();
+    const annotation = text.indexOf("(");
+    let start = 0;
     function addWords(part) {
       let last = 0;
       for (const match of part.matchAll(word)) {
-        fragment.append(part.slice(last, match.index), wordButton(match[0]));
+        // The second "lie" in "lie2 (tell a lie)" is part of the note, not the headword.
+        const inNote = annotation >= 0 && start + match.index >= annotation;
+        fragment.append(part.slice(last, match.index), wordButton(match[0], inNote ? undefined : oxfordLinks));
         last = match.index + match[0].length;
       }
       fragment.append(part.slice(last));
     }
-    let start = 0;
     for (const match of text.matchAll(address)) {
       addWords(text.slice(start, match.index));
       fragment.append(match[0]);
@@ -114,10 +152,9 @@
     const original = button.textContent;
     term.textContent = original;
     // Retain case (May/may, IT/it) and normalize punctuation only for the query.
-    const query = original.normalize("NFC").replace(/[’‘ʼ]/g, "'").replace(/[‐‑]/g, "-");
-    dictionaries.forEach(([, base, format], index) => {
-      const value = format ? format(query) : query;
-      links[index].href = base + encodeURIComponent(value).replaceAll("'", "%27");
+    const query = punctuation(original);
+    dictionaries.forEach(([, url], index) => {
+      links[index].href = url(query, button);
     });
     panel.hidden = false;
     panel.scrollTop = 0;

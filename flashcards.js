@@ -11,7 +11,7 @@
     return;
   }
 
-  const { dictionaryLinks, membership, normalize } = window.vocabulary;
+  const { dictionaryLinks, membership, normalize, regularPlural } = window.vocabulary;
   const wordLookup = window.wordLookup || {
     setText(element, text) { element.textContent = text; },
     close() {}
@@ -147,12 +147,6 @@
       const key = part.trim().replace(/\s*\(\d+\)$/, "").replace(/\.$/, "");
       return aliases[key] || key;
     });
-  }
-
-  function regularPlural(term) {
-    if (!/^[a-z]+$/.test(term) || /(?:s|f|fe|o)$/.test(term)) return;
-    if (/[^aeiou]y$/.test(term)) return term.slice(0, -1) + "ies";
-    return term + (/(?:ch|sh|x|z)$/.test(term) ? "es" : "s");
   }
 
   function senseCriteria(entry, term) {
@@ -410,7 +404,7 @@
     },
     Longman: {
       // Longman redirects capitalized URLs. Check the original case on the returned headword.
-      url: (link) => link.url.startsWith("https://www.ldoceonline.com/dictionary/") && link.url.toLowerCase(),
+      url: (link) => link.url.startsWith("https://www.ldoceonline.com/dictionary/") && link.url,
       type: "text/html",
       parse: longmanSense
     },
@@ -516,6 +510,14 @@
     for (const [index, group] of dictionaryLinks(entry).entries()) {
       const selected = group.find((link) => examples?.[link.url]);
       const lookup = liveLink(entry, selected ? [selected] : group);
+      if (index === 0) {
+        // Use the same Oxford entry as the card, including numbered homonyms.
+        const oxfordLinks = entry.terms.length > 1
+          ? entry.terms.map(term => liveLink(entry, group.filter(link => link.term === term)))
+          : [lookup];
+        wordLookup.setText($("card-word"), entry.word.replace(", ", " / "), entry.word === entry.terms[0],
+          oxfordLinks.filter(Boolean));
+      }
       for (const link of group) {
         const anchor = document.createElement("a");
         anchor.href = link.url;
@@ -546,7 +548,6 @@
     $("collins-source").href = providers.Collins.source({ term: entry.terms[0] });
     $("card-sources").textContent = [included.oxford && "Oxford 3000", included.longman && "Longman 3000"]
       .filter(Boolean).join(" · ");
-    wordLookup.setText($("card-word"), entry.word.replace(", ", " / "), entry.word === entry.terms[0]);
     $("card-pos").textContent = entry.groups.map((group) => group.pos).join(" · ");
     $("card-counter").textContent = `${currentIndex + 1} / ${entries.length.toLocaleString("zh-TW")}`;
     renderLinks(entry);
