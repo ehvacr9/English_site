@@ -2,13 +2,13 @@
 
 (() => {
   if (!window.vocabulary) return;
-  const { lists, longmanUrl, normalize, regularPlural } = window.vocabulary;
+  const { lists, longmanUrl, normalize, normalizeApostrophes, regularPlural } = window.vocabulary;
   const panel = document.getElementById("word-lookup");
   const card = document.getElementById("flashcard");
   const closeButton = document.getElementById("lookup-close");
   const term = document.getElementById("lookup-term");
   const encode = (value) => encodeURIComponent(value).replaceAll("'", "%27");
-  const punctuation = (value) => value.normalize("NFC").replace(/[’‘ʼ]/g, "'").replace(/[‐‑]/g, "-");
+  const punctuation = (value) => normalizeApostrophes(value.normalize("NFC")).replace(/[‐‑]/g, "-");
 
   function oxfordLookup(query, button) {
     if (button.dataset.oxfordUrl) return button.dataset.oxfordUrl;
@@ -72,7 +72,7 @@
 
   // Only render the card's three plain-text fields. Never rewrite existing links or controls.
   const address = /(?:[a-z]+:\/\/|www\.|mailto:)[^\s<>"，。！？]+|(?:[\w.+-]+@)?(?:[\w-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"，。！？]*)?/gi;
-  const word = /\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['’‘ʼ‐‑-]\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*/gu;
+  const word = /\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['’‘ʼ＇‐‑-]\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*/gu;
 
   function setText(element, text, wholeHeadword = false, oxfordLinks) {
     if (wholeHeadword) {

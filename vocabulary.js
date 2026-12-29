@@ -1,7 +1,8 @@
 "use strict";
 
 (() => {
-  const normalize = (text) => text.toLowerCase().replaceAll("’", "'").trim().replace(/\s+/g, " ");
+  const normalizeApostrophes = (text) => text.replace(/[’‘ʼ＇]/g, "'");
+  const normalize = (text) => normalizeApostrophes(text).toLowerCase().trim().replace(/\s+/g, " ");
   const oxford = window.OXFORD_WORDS;
   const longman = window.LONGMAN_WORDS;
   const shared = new Set(window.SHARED_TERMS);
@@ -65,5 +66,7 @@
     return [oxfordLinks, ...otherLinks];
   }
 
-  window.vocabulary = { lists: { all, oxford, longman }, normalize, membership, dictionaryLinks, longmanUrl, regularPlural };
+  window.vocabulary = {
+    lists: { all, oxford, longman }, normalize, normalizeApostrophes, membership, dictionaryLinks, longmanUrl, regularPlural
+  };
 })();

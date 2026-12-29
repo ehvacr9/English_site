@@ -11,7 +11,7 @@
     return;
   }
 
-  const { dictionaryLinks, membership, normalize, regularPlural } = window.vocabulary;
+  const { dictionaryLinks, membership, normalize, normalizeApostrophes, regularPlural } = window.vocabulary;
   const wordLookup = window.wordLookup || {
     setText(element, text) { element.textContent = text; },
     close() {}
@@ -70,7 +70,7 @@
     list.insertBefore(row, next || null);
   }
 
-  function showSense(anchor, { definition, sentence }, source = anchor.href) {
+  function showSense(anchor, { definition, sentence, exampleUrl }, source = anchor.href) {
     if (definition) {
       const label = document.createElement("dt");
       label.textContent = anchor.dataset.label;
@@ -82,7 +82,8 @@
     }
     // Keep a saved example and its original citation when the definition arrives.
     if (sentence && !anchor.closest("#card-quotes")) {
-      insertDictionaryRow($("card-quotes"), anchor.dataset.order, anchor, exampleQuote(sentence, source));
+      if (exampleUrl) anchor.href = exampleUrl;
+      insertDictionaryRow($("card-quotes"), anchor.dataset.order, anchor, exampleQuote(sentence, exampleUrl || source));
     }
   }
 
@@ -99,6 +100,7 @@
     ["friend", /\b(know|like|affection|esteem|enjoy)\b/],
     ["map", /\b(drawing|diagram|earth|flat surface)\b/],
     ["music", /\b(sounds?|melody|rhythm|instruments?)\b/],
+    ["o'clock", /\b((?:tell(?:ing)?|say|state) (?:the )?time|say what time it is|exact hour|on the hour|according to the clock)\b/],
     ["plant", /\b(roots?|leaves|stems?|living (?:thing|organism)|vegetable kingdom|plantae)\b/],
     ["quickly", /\b(fast|rapidly|speedily|speed)\b/],
     ["salt", /\b(sodium chloride|nacl|seasoning|flavou?r|added to food|preserv(?:e|ing) food)\b/],
@@ -149,43 +151,67 @@
     });
   }
 
+  const clockTime = /\b(?:1[0-2]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) o'clock\b/;
+
   function senseCriteria(entry, term) {
     const definitionPos = partsOfSpeech(answers[entry.word].pos);
+    const spelling = normalizeApostrophes(term);
     const word = normalize(term);
     const parts = entry.groups.flatMap(({ pos }) => partsOfSpeech(pos))
       .filter((part) => !definitionPos.length || definitionPos.includes(part));
     const capitalized = /^[A-Z]/.test(term);
     const plural = parts.includes("noun") && regularPlural(term);
     const pluralPattern = plural && new RegExp("\\b" + plural + "\\b");
-    const pattern = new RegExp("\\b" + (capitalized ? term : word).replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
+    const pattern = new RegExp("\\b" + (capitalized ? spelling : word).replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
     return {
-      hint: senseHints.get(entry.word),
+      hint: senseHints.get(normalizeApostrophes(entry.word)),
       matchesWord: (headword) => typeof headword === "string" && normalize(headword) === word &&
-        (!capitalized || headword.trim() === term),
+        (!capitalized || normalizeApostrophes(headword.trim()) === spelling),
       matchesPos: (pos) => partsOfSpeech(pos).some((part) => parts.includes(part)),
       sentence(text, pos) {
         if (typeof text !== "string") return;
         const sentence = text.trim().replace(/\s+/g, " ");
         if (sentence.length > 155 || !/^[A-Z].*[.?!]$/.test(sentence) || /[<>…]|\.{3}|\(=/.test(sentence)) return;
-        const normalized = capitalized ? sentence : normalize(sentence);
+        const normalized = capitalized ? normalizeApostrophes(sentence) : normalize(sentence);
+        if (word === "o'clock" && !clockTime.test(normalized)) return;
         if (pattern.test(normalized) ||
             (pluralPattern && pluralPattern.test(normalized) && partsOfSpeech(pos).includes("noun"))) return sentence;
       }
     };
   }
 
-  function longmanSense(html, entry, { term }) {
+  const longmanBase = "https://www.ldoceonline.com/dictionary/";
+  const clockPhraseUrl = longmanBase + "one-o-clock-two-o-clock-etc";
+
+  function longmanSource({ term, url }) {
+    // The adverb page only points to this expression. Never follow arbitrary links from the HTML.
+    if (normalize(term) === "o'clock" && url === longmanBase + "o-clock") return clockPhraseUrl;
+    return url.startsWith(longmanBase) && url;
+  }
+
+  function longmanSense(html, entry, link) {
+    const { term } = link;
     const template = document.createElement("template");
     template.innerHTML = html;
     const criteria = senseCriteria(entry, term);
+    const clockPhrase = longmanSource(link) === clockPhraseUrl;
+    if (clockPhrase && template.content.querySelector('link[rel="canonical"]')?.getAttribute("href") !== clockPhraseUrl) return;
     const senses = [];
     for (const section of template.content.querySelectorAll(".ldoceEntry")) {
-      if (!criteria.matchesWord(section.querySelector(".HWD")?.textContent)) continue;
-      const pos = section.querySelector(".POS")?.textContent;
-      for (const node of section.querySelectorAll(".Sense .DEF")) {
+      const headword = section.querySelector(".HWD")?.textContent;
+      let pos = section.querySelector(".POS")?.textContent;
+      if (clockPhrase) {
+        const back = section.querySelector('.Tail a.crossRef[href="/dictionary/o-clock"] .REFHWD');
+        if (normalize(headword || "") !== "one o'clock/two o'clock etc" || !criteria.matchesWord(back?.textContent)) continue;
+        // Only this verified phrase can inherit the POS of the parent adverb.
+        pos ??= "adverb";
+      } else if (!criteria.matchesWord(headword)) continue;
+      if (!criteria.matchesPos(pos)) continue;
+      const definitions = clockPhrase ? ":scope > .Sense > .DEF" : ".Sense .DEF";
+      for (const node of section.querySelectorAll(definitions)) {
         const group = node.closest(".Subsense, .Sense");
         if (group.closest(".ldoceEntry") !== section) continue;
-        const examples = [...group.querySelectorAll(".EXAMPLE")].filter((item) =>
+        const examples = [...group.querySelectorAll(clockPhrase ? ":scope > .EXAMPLE" : ".EXAMPLE")].filter((item) =>
           item.closest(".Subsense, .Sense") === group);
         senses.push({
           pos, text: node.textContent,
@@ -194,7 +220,9 @@
         });
       }
     }
-    return matchSense(entry, term, senses);
+    const match = matchSense(entry, term, senses);
+    if (clockPhrase && match?.sentence) match.exampleUrl = clockPhraseUrl;
+    return match;
   }
 
   const commonWords = new Set(("the and but for with from into about that this which when where what who how " +
@@ -256,7 +284,9 @@
     }
     if (best) return best;
     const answer = answers[entry.word];
-    if (answer.pos && !answer.dictionaryExamples && !criteria.hint && entry.word === term && /^[a-z-]+$/.test(term)) {
+    const spelling = normalizeApostrophes(term);
+    if (answer.pos && !answer.dictionaryExamples && !criteria.hint &&
+        normalizeApostrophes(entry.word) === spelling && /^[a-z]+(?:[-'][a-z]+)*$/.test(spelling)) {
       return first;
     }
   }
@@ -338,7 +368,7 @@
           // N-COUNT and V-T/V-I describe subtypes. PHRASE and PHRASAL VERB are separate uses.
           const pos = collinsParts[tag.split(/[- /]/, 1)[0]];
           if (!pos) continue;
-          const text = sense.tran.replace(/<[^>]*>/g, "").split(/(?:\s+\d+)?[\u3400-\u9fff（【]/, 1)[0];
+          const text = sense.tran.replace(/<[^>]*>/g, "").split(/(?:\s+(?:\d+|…))?[\u3400-\u9fff（【]/, 1)[0];
           const sentences = sense.exam_sents?.sent;
           const example = Array.isArray(sentences) ? sentences
             .map((s) => s?.eng_sent)
@@ -403,8 +433,7 @@
       }
     },
     Longman: {
-      // Longman redirects capitalized URLs. Check the original case on the returned headword.
-      url: (link) => link.url.startsWith("https://www.ldoceonline.com/dictionary/") && link.url,
+      url: longmanSource,
       type: "text/html",
       parse: longmanSense
     },
@@ -429,8 +458,8 @@
     if (loading.open) loading.close();
   }
 
-  function publishSense(entry, anchor, link, { definition, sentence }) {
-    const sense = { definition, sentence };
+  function publishSense(entry, anchor, link, { definition, sentence, exampleUrl }) {
+    const sense = { definition, sentence, exampleUrl };
     senseCache.set(link.name + ":" + entry.word, sense);
     showSense(anchor, sense, providers[link.name].source?.(link));
   }

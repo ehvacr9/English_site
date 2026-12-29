@@ -51,6 +51,7 @@
 - Oxford 會依詞性和同形詞編號選取本站已核對的 Oxford Learner’s Dictionaries 詞條網址，透過 [CORS.dev 的免金鑰 API](https://cors.dev/docs) 讀取官方網頁。瀏覽器會核對網頁標示的正式網址、詞條編號、詞頭及詞性，只從符合義項的釋義及例句擷取純文字。只有搜尋入口或沒有對應詞性連結時不送出請求。
 - CORS.dev 是第三方網頁讀取服務。若服務限流或暫時無法使用並回傳 `Retry-After`，該頁會等到指定時間後再接受該服務的新查詢。這段期間仍可查看已收錄的原句、點選官方連結及使用其他辭典。
 - Cambridge 使用 [chenelias 的非官方 API](https://github.com/chenelias/cambridge-dictionary-api)（`https://dictionary-api.eliaschen.dev/api/dictionary/en/{word}`），Longman 直接讀取辭典詞條。兩家使用卡片的第一個查詢詞。
+- 比對時將直撇號、彎撇號和全形撇號視為相同字元，顯示時保留原文。`o’clock` 只採用報時副詞義，例句須包含一至十二點的數字或英文寫法。Longman 的[主詞條](https://www.ldoceonline.com/dictionary/o-clock)只列出交叉參照，因此直接讀取[報時片語](https://www.ldoceonline.com/dictionary/one-o-clock-two-o-clock-etc)，核對正式網址、片語詞頭和回指主詞條的連結。沒有合適例句時，查詢連結仍指向主詞條。
 - Collins 透過 CORS.dev 以第一個查詢詞請求有道詞典的免金鑰 JSON 介面（`https://dict.youdao.com/jsonapi`），限定 `collins` 資料。只採用[《柯林斯英漢雙解大詞典》](https://dict.youdao.com/w/eng/bank/#collinsResult)對應義項下的英文釋義（`tran` 的英文部分）和原句（`exam_sents.sent[].eng_sent`），排除省略片段、翻譯及其他來源的例句。雙解版用例可能與 Collins 官網不同，練習說明提供當前詞條的雙解版連結。
 - Merriam-Webster 透過 CORS.dev 讀取[官方詞條](https://www.merriam-webster.com/dictionary/kind)，核對正式網址、詞頭和編號詞性。只使用主辭典中同一義項的釋義與例句，排除新聞用例、其他詞條及子義項的例句。
 - 五家都先核對詞頭與詞性，並辨識 `noun [C/U]`、`noun (2)` 等標記。自編筆記可用 `pos` 指定詞表中的一種詞性，重建時會檢查。WordNet 排在第一的義項不一定適合初學者，例如 `soil` 採名詞「土壤」，`plant` 採名詞「植物」。這些詞和 `bank (river)` 等分列義項還須符合各自的義項提示。

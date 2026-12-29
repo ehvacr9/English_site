@@ -8,6 +8,7 @@ const { chromium } = require("playwright");
 const oxford = "https://www.oxfordlearnersdictionaries.com/definition/english/";
 const oxfordSearch = "https://www.oxfordlearnersdictionaries.com/search/english/?q=";
 const longman = "https://www.ldoceonline.com/dictionary/";
+const longmanClock = longman + "one-o-clock-two-o-clock-etc";
 const longmanSearch = "https://www.ldoceonline.com/search/english/direct/?q=";
 const proxy = "https://proxy.cors.dev/";
 const webster = "https://www.merriam-webster.com/dictionary/";
@@ -201,7 +202,7 @@ test("lookup uses the card's Oxford sense and Longman's entry without confusing 
     }
     if (card === "o’clock") {
       assert.equal(await page.locator('#card-lookups a[href*="ldoceonline"]').getAttribute("href"), longman + ld);
-      assert.equal(await page.evaluate(() => latest.longman.url), longman + ld);
+      assert.equal(await page.evaluate(() => latest.longman.url), longmanClock);
     }
   }
   for (const [word, singular] of [["plants", "plant"], ["boxes", "box"], ["stories", "story"], ["days", "day"]]) {
@@ -432,6 +433,108 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   assert.equal(await page.locator("#review-controls,#card-status,.flashcard-summary,#mark-again,#mark-remembered").count(), 0);
   await click("#restart-session");
   assert.equal(await page.locator("#card-word").innerText(), "bank (money)");
+  assert.deepEqual(errors, []);
+});
+
+function longmanClockPage(senses, pos = "") {
+  return `<link rel="canonical" href="${longmanClock}">
+    <span class="ldoceEntry Entry">
+      <span class="Head"><span class="HWD">one o'clock/two o’clock etc</span>${pos}</span>
+      ${senses.map(([def, sentence]) => `<span class="Sense"><span class="DEF">${def}</span>
+        <span class="EXAMPLE"><span class="speaker">&nbsp;</span>${sentence}</span>
+        <span class="Hint"><span class="EXAMPLE">The hint says five o'clock.</span></span>
+      </span>`).join("")}
+      <span class="Tail"><a class="crossRef" href="/dictionary/o-clock"><span class="REFHWD">o’clock</span></a></span>
+    </span>`;
+}
+
+test("o’clock matches the time adverb, preserves apostrophes and cites the verified Longman phrase", async (t) => {
+  const { page, next, previous, respond, quotes, errors } = await openDeck(t, ["o’clock", "soil"]);
+  const sentence = "The train leaves at seven o’clock.";
+  const other = "It’s nearly 8 o'clock.";
+  assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "o-clock");
+  assert.equal(await page.evaluate(() => latest.longman.url), longmanClock);
+  await respond("oxford", oxfordResponse("o-clock", "o‘clock", "adverb", [
+    ["direction", "a position on a dial", "Look at three o'clock."],
+    ["", "used when telling the time", sentence]
+  ]));
+  await respond("longman", longmanClockPage([
+    ["a position relative to a person", "The hill is at eleven o'clock."],
+    ["at the <b>exact</b> hour", other]
+  ]));
+  assert.deepEqual(await page.locator("#card-definitions dd").allTextContents(),
+    ["used when telling the time", "at the exact hour"]);
+  assert.deepEqual(await quotes(), [sentence, other]);
+  const citations = () => page.locator("#card-quotes a").evaluateAll(nodes =>
+    nodes.map(a => [a.href, a.parentElement.querySelector("blockquote").cite]));
+  const expected = [oxford + "o-clock", longmanClock].map(url => [url, url]);
+  assert.deepEqual(await citations(), expected);
+  assert.equal(await page.locator("#card-lookups a").count(), 3);
+  assert.equal(await page.evaluate(() => calls.length), 5);
+  await page.locator(".example-audio").nth(1).click();
+  assert.deepEqual(await page.evaluate(() => spoken), [other, "en-US"]);
+  await page.locator("#card-quotes").getByRole("button", { name: "o'clock", exact: true }).click();
+  assert.equal(await page.locator("#lookup-links a").nth(2).getAttribute("href"), longman + "o-clock");
+  await page.keyboard.press("Escape");
+  await next();
+  await previous();
+  assert.deepEqual(await quotes(), [sentence, other]);
+  assert.deepEqual(await citations(), expected);
+  assert.equal(await page.evaluate(() => calls.filter(url => url.includes("o-clock")).length), 2);
+  assert.deepEqual(errors, []);
+});
+
+test("o’clock filters figurative uses and keeps only complete time examples across providers", async (t) => {
+  const { page, respond, quotes, errors } = await openDeck(t, ["o’clock"]);
+  await respond("cambridge", { word: "o’clock", definition: [
+    { pos: "noun", text: "the exact hour", example: [{ text: "It is six o'clock." }] },
+    { pos: "adverb", text: "a suitable time for an activity", example: [{ text: "It's coffee o'clock." }] },
+    { pos: "adv.", text: "used to say the time", example: [
+      { text: "It's coffee o'clock." }, { text: "It’s almost twelve o＇clock." }
+    ] }
+  ] });
+  await respond("collins", { collins: { collins_entries: [collinsGroup("oʼclock",
+    ["ADV", "Use it to say what time it is. …點鐘", "Meet me at two o'clock."])] } });
+  await respond("webster", `<link rel="canonical" href="${webster}o%27clock">` +
+    websterEntry(1, "o'clock", "adverb", "on the hour", "three o'clock"));
+  assert.deepEqual(await page.locator("#card-definitions dd").allTextContents(),
+    ["used to say the time", "Use it to say what time it is.", "on the hour"]);
+  assert.deepEqual(await quotes(), ["It’s almost twelve o＇clock.", "Meet me at two o'clock."]);
+  assert.equal(await page.locator('#card-lookups a[href*="merriam-webster"]').count(), 1);
+  await page.locator("#card-quotes").getByRole("button", { name: "o＇clock", exact: true }).click();
+  assert.equal(await page.locator("#lookup-links a").nth(0).getAttribute("href"), oxford + "o-clock");
+  assert.equal(await page.locator("#lookup-links a").nth(2).getAttribute("href"), longman + "o-clock");
+  assert.deepEqual(errors, []);
+});
+
+test("o’clock rejects a mismatched phrase or POS and keeps lookup links for missing examples", async (t) => {
+  const { page, next, previous, respond, quotes, errors } = await openDeck(t, ["o’clock", "soil"]);
+  const phrase = longmanClockPage([["the exact hour", "It is six o'clock."]]);
+  const wrong = [
+    phrase.replace(longmanClock, longman + "clock"),
+    phrase.replace("one o'clock/two o’clock etc", "around the clock"),
+    phrase.replace("/dictionary/o-clock", "/dictionary/clock"),
+    longmanClockPage([["the exact hour", "It is six o'clock."]], '<span class="POS">noun</span>'),
+    longmanClockPage([["a direction on a map", "It is six o'clock."]])
+  ];
+  for (const html of wrong) {
+    await respond("oxford", oxfordResponse("o-clock", "o'clock", "noun", [["", "the exact hour", "It is six o'clock."]]));
+    await respond("longman", html);
+    assert.equal(await page.locator("#card-definitions dd").count(), 0);
+    assert.deepEqual(await quotes(), []);
+    assert.equal(await page.locator("#card-lookups a").count(), 5);
+    await next();
+    await previous();
+  }
+  await respond("oxford", oxfordResponse("o-clock", "oʼclock", "adverb", [
+    ["", "used when telling the time", "at eight o'clock"],
+    ["", "a direction", "Look at nine o'clock."]
+  ]));
+  await respond("longman", longmanClockPage([["the exact hour", "It is six."], ["a direction", "Look at nine o'clock."]]));
+  assert.equal(await page.locator("#card-definitions dd").count(), 2);
+  assert.deepEqual(await quotes(), []);
+  assert.equal(await page.locator("#card-lookups a").count(), 5);
+  assert.equal(await page.locator('#card-lookups a[href*="ldoceonline"]').getAttribute("href"), longman + "o-clock");
   assert.deepEqual(errors, []);
 });
 
