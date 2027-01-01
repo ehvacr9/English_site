@@ -181,6 +181,11 @@ html:has(#card-loading[open]){overflow:hidden}
 .primary-button:hover:not(:disabled){background:#5148bd}
 .secondary-button{background:#fff;color:#5f6070}
 .flashcard-note{margin:18px 0 0;color:var(--muted);font-size:0.875rem;text-align:center;line-height:1.8}
+#speech-status:not(:empty){
+  position:fixed;z-index:15;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:10px;background:var(--ink);
+  color:white;font-size:1rem;line-height:1.5;text-align:center;pointer-events:none
+}
 .flashcard-error{margin:18px 0 0;padding:13px;background:#fff0ec;color:#944335;border:1px solid #edc4bb;border-radius:8px;font-size:1rem}
 @media(max-width:700px){.flashcard-panel{padding:19px 16px}.flashcard{min-height:0;padding:22px 18px}.flashcard-word-row{margin-top:24px}.flashcard-controls{gap:8px}.flashcard-controls button{padding:9px 12px}}
 @media(max-width:1100px){.sidebar{width:238px;padding:30px 16px}.workspace{margin-left:238px}.brand{font-size:1.1875rem;gap:9px}.topbar{padding:18px 26px}main{padding:30px 26px 0}}

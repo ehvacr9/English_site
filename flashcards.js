@@ -28,19 +28,110 @@
   const pendingLookups = new Set();
   const loading = $("card-loading");
   let currentIndex = 0;
-  const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  const synth = window.SpeechSynthesisUtterance && window.speechSynthesis;
+  const speechStatus = $("speech-status");
+  let playback;
+  let lastClip;
+  let noticeTimer;
+
+  function deviceVoices() {
+    try {
+      return synth?.getVoices() || [];
+    } catch {
+      return [];
+    }
+  }
+
+  // Some browsers populate the voice list asynchronously. Check it again on every click.
+  deviceVoices();
+
+  function stopSpeech() {
+    clearTimeout(noticeTimer);
+    speechStatus.textContent = "";
+    const previous = playback;
+    playback = null;
+    if (!previous) return;
+    clearTimeout(previous.timeout);
+    previous.stop();
+  }
+
+  function playOnline(text, accent) {
+    const query = encodeURIComponent(text).replaceAll("'", "%27");
+    const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=" + accent + "&q=" + query;
+    // Reuse only a fully played clip with the same accent and text on this card.
+    const audio = lastClip?.src === url ? lastClip : new Audio(url);
+    lastClip = null;
+    const current = {
+      stop() {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    };
+    playback = current;
+    const label = accent === "en-GB" ? "英式" : "美式";
+    function failed() {
+      if (playback !== current) return;
+      stopSpeech();
+      speechStatus.textContent = label + "語音暫時無法播放，請檢查網路後再試。";
+      noticeTimer = setTimeout(() => { speechStatus.textContent = ""; }, 6000);
+    }
+    function waiting() {
+      if (playback !== current) return;
+      clearTimeout(noticeTimer);
+      clearTimeout(current.timeout);
+      noticeTimer = setTimeout(() => { speechStatus.textContent = "正在載入" + label + "語音…"; }, 350);
+      current.timeout = setTimeout(failed, 8000);
+    }
+    function ready() {
+      if (playback !== current) return;
+      clearTimeout(noticeTimer);
+      clearTimeout(current.timeout);
+      speechStatus.textContent = "";
+    }
+    audio.onwaiting = waiting;
+    audio.onplaying = ready;
+    audio.onended = () => {
+      if (playback !== current) return;
+      ready();
+      playback = null;
+      lastClip = audio;
+    };
+    audio.onerror = failed;
+    // Start the media element in the tap handler, including on mobile browsers.
+    waiting();
+    audio.play().catch(failed);
+  }
 
   function speak(text) {
-    if (!speechAvailable) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    stopSpeech();
     const accent = document.querySelector('input[name="speech-accent"]:checked').value;
+    // Never substitute a different English accent when the selected voice is missing.
+    const matches = deviceVoices().filter(voice => voice.lang.replace("_", "-").toLowerCase() === accent.toLowerCase());
+    const voice = matches.find(voice => voice.localService) || matches[0];
+    if (!voice) return playOnline(text, accent);
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = accent;
-    const voices = window.speechSynthesis.getVoices();
-    const matchingVoice = voices.find((voice) => voice.lang.toLowerCase() === accent.toLowerCase()) ||
-      voices.find((voice) => voice.lang.toLowerCase().startsWith(`${accent.slice(0, 2).toLowerCase()}-`));
-    if (matchingVoice) utterance.voice = matchingVoice;
-    window.speechSynthesis.speak(utterance);
+    utterance.voice = voice;
+    const current = { stop: () => synth.cancel() };
+    playback = current;
+    function fallback() {
+      if (playback !== current) return;
+      stopSpeech();
+      playOnline(text, accent);
+    }
+    current.timeout = setTimeout(fallback, 4000);
+    utterance.onstart = () => clearTimeout(current.timeout);
+    utterance.onend = () => {
+      clearTimeout(current.timeout);
+      if (playback === current) playback = null;
+    };
+    utterance.onerror = fallback;
+    try {
+      synth.speak(utterance);
+    } catch {
+      fallback();
+    }
   }
 
   function exampleQuote(sentence, source) {
@@ -54,7 +145,6 @@
     audio.className = "example-audio";
     audio.textContent = "▶";
     audio.setAttribute("aria-label", "播放例句：" + sentence);
-    audio.disabled = !speechAvailable;
     audio.addEventListener("click", () => speak(sentence));
     quote.append(text, audio);
     return quote;
@@ -571,7 +661,8 @@
   function render() {
     wordLookup.close();
     for (const controller of pendingLookups) controller.abort();
-    if (speechAvailable) window.speechSynthesis.cancel();
+    stopSpeech();
+    lastClip = null;
     const entry = entries[currentIndex];
     const included = membership(entry);
     $("collins-source").href = providers.Collins.source({ term: entry.terms[0] });
@@ -606,10 +697,8 @@
     shuffle();
     goToCard(0);
   });
-  if (!speechAvailable) {
-    document.querySelectorAll(".audio-button, .speech-settings input").forEach((control) => { control.disabled = true; });
-    $("speech-note").textContent = "此瀏覽器不支援語音合成，仍可閱讀單字卡。";
-  }
+  document.querySelector(".speech-settings").addEventListener("change", stopSpeech);
+  window.addEventListener("pagehide", stopSpeech);
   shuffle();
   render();
 })();

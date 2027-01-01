@@ -74,7 +74,7 @@ const bank = {
   ]
 };
 
-async function openDeck(t, words) {
+async function openDeck(t, words, accents = ["en-US", "en-GB"]) {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
   t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 360, height: 800 }, offline: true });
@@ -83,7 +83,7 @@ async function openDeck(t, words) {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript((words) => {
+  await page.addInitScript(({ words, accents }) => {
     // Keep the site's actual entries, definitions and links, in a short fixed deck.
     let vocabulary;
     Object.defineProperty(window, "vocabulary", {
@@ -104,8 +104,32 @@ async function openDeck(t, words) {
       window.latest[name] = { url, signal: options.signal, credentials: options.credentials, resolve };
       window.calls.push(url);
     });
-    speechSynthesis.speak = (utterance) => { window.spoken = [utterance.text, utterance.lang]; };
-  }, words);
+    // Do not rely on the voices installed on the machine running the tests.
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) { this.text = text; }
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: accents && {
+      getVoices: () => accents.map(lang => ({ lang })),
+      speak(utterance) {
+        window.lastUtterance = utterance;
+        window.spoken = [utterance.text, utterance.lang];
+        utterance.onstart();
+      },
+      cancel() { window.lastUtterance?.onerror(); }
+    } });
+    window.clips = [];
+    window.Audio = class {
+      constructor(src) {
+        this.src = src;
+        this.plays = 0;
+        clips.push(this);
+      }
+      play() { this.plays++; return Promise.resolve(); }
+      pause() { this.paused = true; }
+      removeAttribute(key) { delete this[key]; }
+      load() {}
+    };
+  }, { words, accents });
   await page.goto(pathToFileURL(join(__dirname, "..", "flashcards.html")).href);
   const click = (selector) => page.locator(selector).evaluate((element) => element.click());
   const next = () => click("#next-card");
@@ -121,6 +145,84 @@ async function openDeck(t, words) {
   const oxfordLookup = page.locator('#card-lookups a[href*="oxfordlearnersdictionaries.com"]');
   return { page, click, next, previous, respond, quotes, oxfordLookup, errors };
 }
+
+test("speech uses the exact installed accent or plays the requested online word and example", async (t) => {
+  const { page, click, respond, errors } = await openDeck(t, ["o’clock"], ["en-AU", "en_US"]);
+  const sentence = "It’s seven o'clock & time for dinner.";
+  await respond("oxford", oxfordResponse("o-clock", "o’clock", "adverb", [["", "the exact hour", sentence]]));
+  await click("#play-word");
+  assert.deepEqual(await page.evaluate(() => spoken), ["o'clock", "en-US"]);
+  assert.equal(await page.evaluate(() => lastUtterance.voice.lang), "en_US");
+  await click('input[value="en-GB"]');
+  assert.equal(await page.evaluate(() => clips.length), 0);
+  await click("#play-word");
+  const base = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=";
+  assert.equal(await page.evaluate(() => clips[0].src), base + "en-GB&q=o%27clock");
+  await page.evaluate(() => { clips[0].onplaying(); clips[0].onended(); });
+  await click("#replay-audio");
+  assert.deepEqual(await page.evaluate(() => clips.map(clip => clip.plays)), [2]);
+  await click(".example-audio");
+  assert.equal(await page.evaluate(() => clips[0].paused), true);
+  const example = new URL(await page.evaluate(() => clips[1].src));
+  assert.equal(example.searchParams.get("tl"), "en-GB");
+  assert.equal(example.searchParams.get("q"), sentence);
+  assert.equal(await page.locator('meta[name="referrer"]').getAttribute("content"), "no-referrer");
+  await click('input[value="en-US"]');
+  assert.equal(await page.evaluate(() => clips[1].paused), true);
+  await click(".example-audio");
+  assert.deepEqual(await page.evaluate(() => spoken), [sentence, "en-US"]);
+  await page.evaluate(() => lastUtterance.onerror());
+  assert.equal(await page.evaluate(() => new URL(clips[2].src).searchParams.get("tl")), "en-US");
+  assert.deepEqual(errors, []);
+});
+
+test("speech works without Web Speech, cancels stale loads and reports failures without switching accents", async (t) => {
+  const { page, click, next, errors } = await openDeck(t, ["o’clock", "soil"], null);
+  const status = page.locator("#speech-status");
+  await page.clock.install();
+  assert.equal(await page.locator(".audio-button:disabled, .speech-settings input:disabled").count(), 0);
+  await click("#play-word");
+  assert.equal(await page.evaluate(() => new URL(clips[0].src).searchParams.get("tl")), "en-US");
+  await click('input[value="en-GB"]');
+  await click("#play-word");
+  await page.evaluate(() => clips[0].onerror());
+  assert.equal(await status.textContent(), "");
+  await page.clock.fastForward(400);
+  assert.match(await status.textContent(), /載入英式/);
+  await page.clock.fastForward(8000);
+  assert.match(await status.textContent(), /英式語音暫時無法播放/);
+  assert.equal(await page.evaluate(() => clips[1].paused), true);
+  await click("#play-word");
+  await page.evaluate(() => clips[2].onerror());
+  assert.match(await status.textContent(), /英式語音暫時無法播放/);
+  await click("#play-word");
+  await next();
+  await page.evaluate(() => { clips[3].onerror(); clips[3].onended(); });
+  assert.equal(await status.textContent(), "");
+  assert.equal(await page.evaluate(() => clips.length === 4 && clips.every(clip => clip.paused)), true);
+  assert.deepEqual(errors, []);
+});
+
+test("speech rechecks late voices and recovers if a matching device voice never starts", async (t) => {
+  const { page, click, errors } = await openDeck(t, ["soil"], []);
+  await page.clock.install();
+  await click('input[value="en-GB"]');
+  await click("#play-word");
+  assert.equal(await page.evaluate(() => clips.length), 1);
+  await page.evaluate(() => {
+    speechSynthesis.getVoices = () => [{ lang: "en-GB" }, { lang: "en-GB", localService: true }];
+    speechSynthesis.speak = utterance => { window.pendingSpeech = utterance; };
+  });
+  await click("#replay-audio");
+  assert.equal(await page.evaluate(() => pendingSpeech.voice.localService), true);
+  await page.clock.fastForward(4100);
+  assert.equal(await page.evaluate(() => new URL(clips[1].src).searchParams.get("tl")), "en-GB");
+  await page.evaluate(() => { pendingSpeech.onerror(); clips[1].onplaying(); });
+  await page.clock.fastForward(9000);
+  assert.equal(await page.evaluate(() => clips.length), 2);
+  assert.equal(await page.locator("#speech-status").textContent(), "");
+  assert.deepEqual(errors, []);
+});
 
 test("lookup preserves English text, addresses, pronunciation and existing source links", async (t) => {
   const { page, respond, quotes, errors } = await openDeck(t, ["bank (money)"]);

@@ -2,11 +2,12 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#7772e8">
   <meta name="description" content="從 Oxford 3000 與 Longman 3000 統整詞庫隨機抽一張單字卡，直接查看英文釋義、辭典例句與查詢連結，還能朗讀單字和例句。">
   <title>單字卡｜Daily English 英語日常</title>
-  <link rel="stylesheet" href="./styles.css?v=word-lookup-1">
+  <link rel="stylesheet" href="./styles.css?v=card-speech-1">
   <script src="./oxford-words.js?v=words-2" defer></script>
   <script src="./oxford-links.js" defer></script>
   <script src="./longman-words.js?v=libraries-1" defer></script>
@@ -14,7 +15,7 @@
   <script src="./vocabulary.js?v=combined-3" defer></script>
   <script src="./card-answers.js?v=sense-matching-2" defer></script>
   <script src="./word-lookup.js?v=word-lookup-4" defer></script>
-  <script src="./flashcards.js?v=clock-sense-1" defer></script>
+  <script src="./flashcards.js?v=card-speech-1" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要內容</a>
@@ -72,7 +73,8 @@
           <button type="button" class="audio-button" id="replay-audio"><span aria-hidden="true">▶</span> 重播語音</button>
           <button type="button" class="primary-button" id="next-card">再抽一張 →</button>
         </div>
-        <p class="flashcard-note" id="speech-note">發音使用裝置的合成語音，實際口音依瀏覽器而異。</p>
+        <p class="flashcard-note" id="speech-note">優先使用裝置上符合所選口音的語音。若缺少或無法播放，會將你點選的單字或例句傳給 Google 翻譯朗讀。</p>
+        <div id="speech-status" role="status" aria-atomic="true"></div>
         <p class="flashcard-error" id="flashcard-error" role="alert" hidden></p>
       </section>
       <aside class="library-note"><h2>練習說明</h2>
