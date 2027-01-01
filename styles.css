@@ -141,6 +141,7 @@ html:has(#card-loading[open]){overflow:hidden}
 .dictionary-list>div+div{border-top:1px solid var(--line);padding-top:14px}
 .dictionary-meaning dt{padding:5px 0;color:#51409a;font-size:1rem;line-height:1.5;font-weight:600}
 .dictionary-example a{justify-content:center;text-align:center}
+.alternate-links{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .dictionary-definition{margin:0;color:#202a40;font:1.25rem/1.6 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
 .dictionary-example blockquote{display:flex;align-items:flex-start;gap:6px;margin:0;padding-left:12px;border-left:3px solid #d5cdf7;color:#495370;font-family:Georgia,"Times New Roman",serif;font-size:1.1875rem;line-height:1.6;overflow-wrap:anywhere}
 .dictionary-example blockquote span{padding-block:6px}

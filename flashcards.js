@@ -174,6 +174,22 @@
     if (sentence && !anchor.closest("#card-quotes")) {
       if (exampleUrl) anchor.href = exampleUrl;
       insertDictionaryRow($("card-quotes"), anchor.dataset.order, anchor, exampleQuote(sentence, exampleUrl || source));
+      groupAlternateLinks();
+    }
+  }
+
+  function groupAlternateLinks() {
+    const rows = $("card-quotes").children;
+    if (rows.length !== 5) return;
+    for (const row of rows) {
+      const extra = $("card-lookups").querySelectorAll('a[data-order="' + row.dataset.order + '"]');
+      if (!extra.length) continue;
+      const links = document.createElement("div");
+      links.className = "alternate-links";
+      links.setAttribute("role", "group");
+      links.setAttribute("aria-label", "其他詞條");
+      links.append(...extra);
+      row.append(links);
     }
   }
 
@@ -244,6 +260,17 @@
 
   const clockTime = /\b(?:1[0-2]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) o'clock\b/;
 
+  function verbForms(word) {
+    if (!/^[a-z]+$/.test(word)) return [];
+    const third = /[^aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" :
+      word + (/(s|sh|ch|x|z|o)$/.test(word) ? "es" : "s");
+    const stem = /[^aeiou]ie$/.test(word) ? word.slice(0, -2) + "y" : word.replace(/([^eoy])e$/, "$1");
+    const past = /[^aeiou]y$/.test(word) ? word.slice(0, -1) + "ied" : word + (word.endsWith("e") ? "d" : "ed");
+    const forms = [third, stem + "ing", past];
+    if (/^[^aeiou]*[aeiou][bdgmnprt]$/.test(word)) forms.push(word + word.slice(-1) + "ing", word + word.slice(-1) + "ed");
+    return forms;
+  }
+
   function senseCriteria(entry, term) {
     const definitionPos = partsOfSpeech(answers[entry.word].pos);
     const spelling = normalizeApostrophes(term);
@@ -253,6 +280,8 @@
     const capitalized = /^[A-Z]/.test(term);
     const plural = parts.includes("noun") && regularPlural(term);
     const pluralPattern = plural && new RegExp("\\b" + plural + "\\b");
+    const forms = parts.includes("verb") && !capitalized ? verbForms(word) : [];
+    const verbPattern = forms.length && new RegExp("\\b(?:" + forms.join("|") + ")\\b");
     const pattern = new RegExp("\\b" + (capitalized ? spelling : word).replace(/[.*+?^$()|[\]\\]/g, "\\$&") + "\\b");
     return {
       hint: senseHints.get(normalizeApostrophes(entry.word)),
@@ -262,10 +291,11 @@
       sentence(text, pos) {
         if (typeof text !== "string") return;
         const sentence = text.trim().replace(/\s+/g, " ");
-        if (sentence.length > 155 || !/^[A-Z].*[.?!]$/.test(sentence) || /[<>…]|\.{3}|\(=/.test(sentence)) return;
+        if (sentence.length > 155 || !/^["“‘']?[A-Z].*[.?!]["”’']?$/.test(sentence) || /[<>…]|\.{3}|\(=/.test(sentence)) return;
         const normalized = capitalized ? normalizeApostrophes(sentence) : normalize(sentence);
         if (word === "o'clock" && !clockTime.test(normalized)) return;
         if (pattern.test(normalized) ||
+            (verbPattern && verbPattern.test(normalized) && partsOfSpeech(pos).includes("verb")) ||
             (pluralPattern && pluralPattern.test(normalized) && partsOfSpeech(pos).includes("noun"))) return sentence;
       }
     };
@@ -280,6 +310,19 @@
       const sentence = criteria.sentence(node.textContent, "noun");
       if (!sentence || /\b(?:root|birch|ginger|non-?alcoholic|alcohol-free)\b/i.test(sentence)) continue;
       if (/\b(?:brew(?:s|ed|ing)? (?:its own |their own |the )?|draught |draft |pints? of (?:strong )?)beer\b/i.test(sentence)) {
+        match.sentence = sentence;
+        return;
+      }
+    }
+  }
+
+  // Entry-level editorial examples are only unambiguous for a single main sense.
+  function singleSenseExample(match, entry, criteria, senses, container, selector) {
+    if (!match || match.sentence || match.needsSupport || senses.length !== 1 ||
+        entry.word !== entry.terms[0] || entry.terms.length !== 1 || criteria.hint) return;
+    for (const node of container.querySelectorAll(selector)) {
+      const sentence = criteria.sentence(node.textContent, senses[0].pos);
+      if (sentence) {
         match.sentence = sentence;
         return;
       }
@@ -329,6 +372,10 @@
       }
     }
     const match = matchSense(entry, term, senses);
+    const single = template.content.querySelectorAll(".ldoceEntry");
+    if (single.length === 1 && single[0].querySelectorAll(".Sense .DEF").length === 1) {
+      singleSenseExample(match, entry, criteria, senses, single[0], ":scope > .Tail > .ColloBox .Collocate > .EXAMPLE");
+    }
     if (beerEntries.length === 1) {
       beerExample(match, entry, criteria, beerEntries[0], ":scope > .Tail > .ColloBox .Collocate > .EXAMPLE");
     }
@@ -522,6 +569,10 @@
       }
     }
     const match = matchSense(entry, term, senses);
+    const main = page.querySelectorAll('.entry-word-section-container[id^="dictionary-entry-"]');
+    if (main.length === 1 && main[0].querySelectorAll(".vg .dtText").length === 1) {
+      singleSenseExample(match, entry, criteria, senses, page, "#examples .in-sentences > .ex-sent.no-aq");
+    }
     beerExample(match, entry, criteria, page, "#examples .in-sentences > .ex-sent.no-aq");
     return match;
   }
@@ -649,6 +700,8 @@
     const lookups = [];
     $("card-definitions").replaceChildren();
     $("card-quotes").replaceChildren();
+    // Saved examples can complete all five rows before new links are attached.
+    $("card-lookups").replaceChildren();
     for (const [index, group] of dictionaryLinks(entry).entries()) {
       const selected = group.find((link) => examples?.[link.url]);
       const lookup = liveLink(entry, selected ? [selected] : group);
@@ -678,6 +731,7 @@
       }
     }
     $("card-lookups").replaceChildren(links);
+    groupAlternateLinks();
     loadDictionaries(entry, lookups);
   }
 

@@ -509,6 +509,7 @@ test("flashcards match dictionary examples, preserve links and cancel stale look
   // Even a fully offline card should request live definitions for the five saved examples.
   const saved = await quotes();
   assert.equal(saved.length, 5);
+  assert.equal(await page.locator("#card-links a").count(), 5);
   assert.deepEqual(await headings(), ["examples-heading"]);
   assert.equal(await page.evaluate(() => calls.length), 26);
   assert.equal(await page.evaluate(() => Object.values(iceRequests).every((call) => call.signal.aborted)), true);
@@ -638,6 +639,27 @@ test("o’clock rejects a mismatched phrase or POS and keeps lookup links for mi
   assert.equal(await page.locator("#card-lookups a").count(), 5);
   assert.equal(await page.locator('#card-lookups a[href*="ldoceonline"]').getAttribute("href"), longman + "o-clock");
   assert.deepEqual(errors, []);
+});
+
+test("single-sense examples accept inflected verbs and keep extra links next to complete results", async t => {
+  const { page, respond, quotes } = await openDeck(t, ["play"]);
+  const def = "participate in games or sport";
+  await respond("webster", `<link rel="canonical" href="${webster}play">` +
+    websterEntry(1, "play", "verb", def) +
+    '<div id="examples"><div class="in-sentences"><span class="ex-sent no-aq">They played chess.</span></div></div>');
+  await respond("longman", `<div class="ldoceEntry"><b class="HWD">play</b><i class="POS">verb</i>
+    <div class="Sense"><span class="DEF">${def}</span></div>
+    <div class="Tail"><div class="ColloBox"><div class="Collocate">
+    <span class="EXAMPLE">She plays tennis.</span></div></div></div></div>`);
+  await respond("cambridge", { word: "play", definition: [{ pos: "verb", text: def,
+    example: [{ text: "The player won." }, { text: "“We are playing cards.”" }] }] });
+  assert.deepEqual(await quotes(), ["“We are playing cards.”", "She plays tennis.", "They played chess."]);
+  const slug = await page.evaluate(() => latest.oxford.url.split("/").pop());
+  await respond("oxford", oxfordResponse(slug, "play", "verb", [["", def, "They play chess."]]));
+  await respond("collins", { collins: { collins_entries: [collinsGroup("play", ["V", def, "We play cards."])] } });
+  assert.equal((await quotes()).length, 5);
+  assert.equal(await page.locator("#card-lookups a").count(), 0);
+  assert.ok(await page.locator(".alternate-links a").count());
 });
 
 test("beer only uses supplementary examples with evidence of the brewed drink", async t => {
