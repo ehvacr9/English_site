@@ -640,6 +640,37 @@ test("o’clock rejects a mismatched phrase or POS and keeps lookup links for mi
   assert.deepEqual(errors, []);
 });
 
+test("beer only uses supplementary examples with evidence of the brewed drink", async t => {
+  const { respond, quotes, page, errors } = await openDeck(t, ["beer"]);
+  const def = "an alcoholic drink made with barley";
+  await respond("longman", `<div class="ldoceEntry"><b class="HWD">beer</b><i class="POS">noun</i>
+    <div class="Sense"><span class="DEF">${def}</span><span class="EXAMPLE">a pint of beer</span></div>
+    <div class="Tail"><div class="ColloBox"><div class="Collocate">
+    <span class="EXAMPLE">They serve alcohol-free draft beer.</span>
+    <span class="EXAMPLE">This inn serves draught beer.</span></div></div></div></div>`);
+  await respond("webster", `<link rel="canonical" href="${webster}beer">` +
+    websterEntry(1, "beer", "noun", def) +
+    `<div id="examples"><div class="on-web"><span class="ex-sent no-aq">We brew beer.</span></div>
+    <div class="in-sentences"><span class="ex-sent no-aq">We brew ginger beer.</span>
+    <span class="ex-sent no-aq">They brew their own beer.</span></div></div>`);
+  assert.deepEqual(await quotes(), ["This inn serves draught beer.", "They brew their own beer."]);
+  assert.equal(await page.locator("#card-lookups a").count(), 3);
+  assert.deepEqual(errors, []);
+});
+
+test("beer keeps links for incorrect parts of speech or unrelated examples", async t => {
+  const { respond, quotes, page } = await openDeck(t, ["beer"]);
+  await respond("longman", '<div class="ldoceEntry"><b class="HWD">beer</b><i class="POS">verb</i>' +
+    '<div class="Sense"><span class="DEF">an alcoholic drink made with barley</span></div></div>');
+  await respond("webster", `<link rel="canonical" href="${webster}beer">` +
+    websterEntry(1, "beer", "noun", "an alcoholic beverage made with hops") +
+    websterEntry(2, "beer", "noun", "a non-alcoholic drink", "We sell root beer.") +
+    '<div id="examples"><div class="in-sentences"><span class="ex-sent no-aq">They brew birch beer.</span></div></div>');
+  assert.equal(await page.locator("#card-definitions dd").count(), 1);
+  assert.deepEqual(await quotes(), []);
+  assert.equal(await page.locator("#card-lookups a").count(), 5);
+});
+
 test("soil uses the growing medium in all five dictionaries, with only same-sense examples", async (t) => {
   const { page, respond, quotes, oxfordLookup, errors } = await openDeck(t, ["soil"]);
   assert.equal(await page.evaluate(() => latest.oxford.url), proxy + oxford + "soil_1");

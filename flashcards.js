@@ -183,6 +183,7 @@
     ["bank (river)", /\b(river|stream|canal|lake)\b/],
     ["bear (deal with)", /\b(accept|deal with|endure|unpleasant|painful)\b/],
     ["bear (animal)", /\b(animals?|mammals?)\b/],
+    ["beer", /^(?!.*\b(?:non[- ]?|slightly )alcoholic\b).*\balcoholic (?:drink|beverage)\b/],
     ["beautiful", /\b(beauty|attractive|aesthetic|pleasure to the senses)\b/],
     ["cake", /\b(flour|sweet|sugar|baked|baking)\b/],
     ["cloud", /\b(water|vapou?r|ice|rain|sky)\b/],
@@ -270,6 +271,21 @@
     };
   }
 
+  // These supplementary sections are not numbered by sense. Require evidence
+  // of the brewed drink in both the selected definition and the sentence.
+  function beerExample(match, entry, criteria, container, selector) {
+    if (entry.word !== "beer" || !match || match.sentence || !criteria.matchesPos("noun") ||
+        !/\b(?:malt(?:ed)?|hops|barley|grain)\b/i.test(match.definition)) return;
+    for (const node of container.querySelectorAll(selector)) {
+      const sentence = criteria.sentence(node.textContent, "noun");
+      if (!sentence || /\b(?:root|birch|ginger|non-?alcoholic|alcohol-free)\b/i.test(sentence)) continue;
+      if (/\b(?:brew(?:s|ed|ing)? (?:its own |their own |the )?|draught |draft |pints? of (?:strong )?)beer\b/i.test(sentence)) {
+        match.sentence = sentence;
+        return;
+      }
+    }
+  }
+
   const longmanBase = "https://www.ldoceonline.com/dictionary/";
   const clockPhraseUrl = longmanBase + "one-o-clock-two-o-clock-etc";
 
@@ -285,6 +301,7 @@
     template.innerHTML = html;
     const criteria = senseCriteria(entry, term);
     const clockPhrase = longmanSource(link) === clockPhraseUrl;
+    const beerEntries = [];
     if (clockPhrase && template.content.querySelector('link[rel="canonical"]')?.getAttribute("href") !== clockPhraseUrl) return;
     const senses = [];
     for (const section of template.content.querySelectorAll(".ldoceEntry")) {
@@ -297,6 +314,7 @@
         pos ??= "adverb";
       } else if (!criteria.matchesWord(headword)) continue;
       if (!criteria.matchesPos(pos)) continue;
+      if (entry.word === "beer" && partsOfSpeech(pos).includes("noun")) beerEntries.push(section);
       const definitions = clockPhrase ? ":scope > .Sense > .DEF" : ".Sense .DEF";
       for (const node of section.querySelectorAll(definitions)) {
         const group = node.closest(".Subsense, .Sense");
@@ -311,6 +329,9 @@
       }
     }
     const match = matchSense(entry, term, senses);
+    if (beerEntries.length === 1) {
+      beerExample(match, entry, criteria, beerEntries[0], ":scope > .Tail > .ColloBox .Collocate > .EXAMPLE");
+    }
     if (clockPhrase && match?.sentence) match.exampleUrl = clockPhraseUrl;
     return match;
   }
@@ -500,7 +521,9 @@
         });
       }
     }
-    return matchSense(entry, term, senses);
+    const match = matchSense(entry, term, senses);
+    beerExample(match, entry, criteria, page, "#examples .in-sentences > .ex-sent.no-aq");
+    return match;
   }
 
   const providers = {
